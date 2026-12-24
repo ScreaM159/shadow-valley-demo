@@ -1,0 +1,952 @@
+/* ==========================================================================
+ * 《影谷长卷》统一完整流程游戏外壳样式 (`fullgame/style.css`)
+ * 宋画冷压宣纸、紫檀青玉画轴与朱砂篆印视觉体系 · 零遮挡响应式布局
+ * ========================================================================== */
+
+:root {
+  --sv-xuan-light: #f3ede0;
+  --sv-xuan-mid: #e7decb;
+  --sv-xuan-deep: #d7cab2;
+  --sv-ink-black: #1e1b18;
+  --sv-ink-charcoal: #3c3731;
+  --sv-ink-muted: #696054;
+  --sv-cinnabar: #bf3622;
+  --sv-cinnabar-bright: #d9462f;
+  --sv-cinnabar-dark: #8e2415;
+  --sv-brocade-dark: #181614;
+  --sv-brocade-border: rgba(224, 206, 174, 0.26);
+  --sv-gold-ochre: #deb068;
+  --sv-celadon: #9ab8a8;
+  --sv-font-song: "STKaiti", "KaiTi", "Kaiti SC", "DFKai-SB", "FangSong", "Noto Serif SC", "Songti SC", "SimSun", serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sv-brocade-dark);
+  color: var(--sv-ink-black);
+  font-family: var(--sv-font-song);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sv-app {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #141311;
+}
+
+/* --------------------------------------------------------------------------
+ * 1. 极简顶部水墨印章栏（高度严格 38px <= 42px，独立宋锦隔水天头栏，绝不遮挡画布）
+ * -------------------------------------------------------------------------- */
+.sv-topbar {
+  flex: 0 0 38px;
+  height: 38px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 12px;
+  background: linear-gradient(180deg, #1d1a17 0%, #151311 100%);
+  border-bottom: 1px solid var(--sv-brocade-border);
+  color: #efe6d5;
+  z-index: 30;
+}
+
+.sv-topbar[hidden] {
+  display: none !important;
+}
+
+.sv-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.sv-cinnabar-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+  background: var(--sv-cinnabar);
+  color: #fbf4e8;
+  border: 1px solid rgba(252, 240, 222, 0.72);
+  border-radius: 2px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 1px 4px rgba(191, 54, 34, 0.45);
+}
+
+.sv-progress-label {
+  font-size: 14px;
+  letter-spacing: 1px;
+  color: #f6eedf;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.sv-status-whisper {
+  font-size: 12px;
+  color: #bfb29c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-left: 8px;
+  border-left: 1px solid rgba(224, 206, 174, 0.18);
+}
+
+.sv-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sv-top-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 3px;
+  border: 1px solid rgba(222, 203, 170, 0.32);
+  background: rgba(244, 234, 214, 0.08);
+  color: #f2e8d6;
+  font-family: inherit;
+  font-size: 12.5px;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.sv-top-btn:hover {
+  background: rgba(244, 234, 214, 0.18);
+  border-color: var(--sv-gold-ochre);
+}
+
+.sv-top-btn:focus-visible,
+.sv-top-collapse:focus-visible,
+.sv-expand-seal:focus-visible {
+  outline: 2px solid var(--sv-gold-ochre);
+  outline-offset: 1px;
+}
+
+.sv-top-btn--seal {
+  background: rgba(191, 54, 34, 0.24);
+  border-color: rgba(224, 114, 86, 0.58);
+}
+
+.sv-top-btn--seal:hover {
+  background: rgba(191, 54, 34, 0.44);
+}
+
+.sv-top-btn.is-active {
+  background: rgba(191, 54, 34, 0.82);
+  border-color: #f1ba91;
+  color: #fffaf2;
+}
+
+.sv-top-btn.is-muted {
+  color: #a99e8e;
+  border-color: rgba(180, 166, 145, 0.22);
+}
+
+.sv-btn-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--sv-cinnabar);
+  color: #fff8ee;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.sv-top-collapse {
+  appearance: none;
+  width: 24px;
+  height: 26px;
+  padding: 0;
+  border-radius: 3px;
+  border: 1px solid rgba(222, 203, 170, 0.24);
+  background: rgba(244, 234, 214, 0.06);
+  color: #d6c8b0;
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sv-top-collapse:hover {
+  background: rgba(244, 234, 214, 0.16);
+  color: #fff;
+}
+
+.sv-expand-seal {
+  position: fixed;
+  top: 6px;
+  right: 8px;
+  z-index: 35;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 236, 214, 0.72);
+  background: rgba(185, 48, 30, 0.86);
+  color: #fff7ec;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.42);
+}
+
+.sv-expand-seal[hidden] {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+ * 2. 章节挂载主舞台
+ * -------------------------------------------------------------------------- */
+.sv-chapter-stage {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #151412;
+}
+
+/* --------------------------------------------------------------------------
+ * 3. 开篇卷轴封面（Title Cover — 冷压宣纸 + 宋锦立轴 + 朱砂印纽）
+ * -------------------------------------------------------------------------- */
+.sv-title-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px 26px;
+  background:
+    radial-gradient(ellipse at 50% 35%, #f5efe2 0%, #eae0cc 56%, #d8cbb3 100%);
+  color: var(--sv-ink-black);
+  transition: opacity 0.42s ease;
+}
+
+.sv-title-cover[hidden] {
+  display: none !important;
+}
+
+.sv-cover-ink-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.sv-cover-mountains {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sv-cover-scroll-frame {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: stretch;
+  width: min(1140px, 100%);
+  max-height: min(690px, 100%);
+  box-shadow:
+    0 22px 60px rgba(24, 18, 12, 0.26),
+    0 2px 10px rgba(24, 18, 12, 0.14);
+}
+
+.sv-cover-stave {
+  flex: 0 0 16px;
+  background: linear-gradient(90deg, #2b1911 0%, #5c3827 48%, #22130c 100%);
+  position: relative;
+  border-radius: 3px;
+}
+
+.sv-cover-stave::before,
+.sv-cover-stave::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  height: 12px;
+  background: linear-gradient(90deg, #7d9b8c, #b4cfc0, #759384);
+  border-radius: 2px;
+}
+
+.sv-cover-stave::before {
+  top: -10px;
+}
+
+.sv-cover-stave::after {
+  bottom: -10px;
+}
+
+.sv-cover-paper {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 26px 38px 28px;
+  background:
+    linear-gradient(180deg, rgba(250, 246, 236, 0.94) 0%, rgba(240, 232, 215, 0.92) 100%);
+  border-top: 8px solid #c7baa0;
+  border-bottom: 8px solid #c7baa0;
+  outline: 1px solid rgba(154, 58, 38, 0.28);
+  outline-offset: -12px;
+  overflow-y: auto;
+}
+
+.sv-cover-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sv-cover-colophon {
+  font-size: 13px;
+  letter-spacing: 2.5px;
+  color: var(--sv-ink-muted);
+}
+
+.sv-cover-prefs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sv-cover-pref-btn {
+  appearance: none;
+  padding: 5px 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(102, 86, 66, 0.36);
+  background: rgba(255, 251, 243, 0.72);
+  color: var(--sv-ink-charcoal);
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.sv-cover-pref-btn:hover {
+  background: #fffdf8;
+  border-color: var(--sv-cinnabar);
+}
+
+.sv-cover-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 6px 0;
+}
+
+.sv-cover-vertical-seal {
+  flex-shrink: 0;
+  width: 44px;
+  padding: 8px 6px;
+  background: var(--sv-cinnabar);
+  color: #FAF3E6;
+  border: 2px solid #f5ead6;
+  box-shadow: 0 0 0 1.5px var(--sv-cinnabar), 0 6px 16px rgba(185, 48, 30, 0.24);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  line-height: 1.25;
+  transform: rotate(-1.5deg);
+}
+
+.sv-cover-title-block {
+  min-width: 0;
+}
+
+.sv-main-title {
+  margin: 0;
+  font-size: clamp(36px, 5vw, 56px);
+  letter-spacing: 10px;
+  font-weight: 700;
+  color: #191613;
+  line-height: 1.12;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.sv-sub-title {
+  margin: 10px 0 0;
+  font-size: clamp(15px, 1.8vw, 19px);
+  letter-spacing: 3.5px;
+  color: #7c291b;
+  font-weight: 600;
+}
+
+.sv-poetic-lead {
+  margin: 12px 0 0;
+  max-width: 780px;
+  font-size: 14.5px;
+  line-height: 1.68;
+  letter-spacing: 0.8px;
+  color: var(--sv-ink-charcoal);
+}
+
+.sv-cover-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.sv-primary-seal-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 28px 12px 18px;
+  border-radius: 4px;
+  border: 1.5px solid #e9b18e;
+  background: linear-gradient(135deg, #c63923 0%, #9f2918 100%);
+  color: #fff9f0;
+  font-family: inherit;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  cursor: pointer;
+  box-shadow:
+    0 8px 22px rgba(176, 46, 28, 0.34),
+    inset 0 1px 0 rgba(255, 236, 214, 0.35);
+  transition: transform 0.14s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.sv-primary-seal-btn:hover {
+  transform: translateY(-1.5px);
+  filter: brightness(1.06);
+  box-shadow: 0 12px 28px rgba(176, 46, 28, 0.44);
+}
+
+.sv-primary-seal-btn:active {
+  transform: translateY(0);
+}
+
+.sv-primary-seal-btn .sv-seal-char {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid rgba(255, 242, 224, 0.85);
+  border-radius: 2px;
+  background: rgba(118, 24, 12, 0.45);
+  font-size: 17px;
+}
+
+.sv-primary-seal-btn small {
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 1px;
+  color: rgba(255, 240, 222, 0.88);
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 236, 214, 0.32);
+}
+
+.sv-cover-quick-box {
+  border-top: 1px dashed rgba(110, 94, 72, 0.32);
+  padding-top: 14px;
+}
+
+.sv-quick-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  color: var(--sv-ink-charcoal);
+}
+
+.sv-quick-heading small {
+  font-weight: 400;
+  font-size: 12.5px;
+  color: #8c3120;
+}
+
+.sv-season-slips {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sv-season-slip {
+  appearance: none;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(122, 104, 80, 0.38);
+  border-top: 3px solid #3f4b46;
+  background: rgba(252, 248, 239, 0.82);
+  color: var(--sv-ink-black);
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.sv-season-slip[data-jump-season="summer"] {
+  border-top-color: #1f6b6c;
+}
+
+.sv-season-slip[data-jump-season="autumn"] {
+  border-top-color: #b55428;
+}
+
+.sv-season-slip[data-jump-season="winter"] {
+  border-top-color: #294560;
+}
+
+.sv-season-slip--finale {
+  border-top-color: var(--sv-cinnabar);
+}
+
+.sv-season-slip:hover {
+  transform: translateY(-2px);
+  background: #fffdf8;
+  border-color: var(--sv-cinnabar);
+  box-shadow: 0 6px 16px rgba(45, 34, 22, 0.12);
+}
+
+.sv-slip-vol {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #1e1a16;
+}
+
+.sv-slip-tech {
+  font-size: 12px;
+  color: #5a5145;
+}
+
+.sv-slip-homage {
+  font-size: 11.5px;
+  color: #8b5a3c;
+}
+
+/* --------------------------------------------------------------------------
+ * 4. 诗意跨季过场卷幕（1.5 秒淡墨宣纸过渡）
+ * -------------------------------------------------------------------------- */
+.sv-season-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(242, 235, 220, 0.97) 0%, rgba(225, 214, 194, 0.98) 100%);
+  color: var(--sv-ink-black);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+
+.sv-season-curtain.is-visible {
+  opacity: 1;
+}
+
+.sv-season-curtain[hidden] {
+  display: none !important;
+}
+
+.sv-curtain-card {
+  text-align: center;
+  max-width: 640px;
+  padding: 32px 44px;
+  border-top: 2px solid rgba(96, 80, 60, 0.34);
+  border-bottom: 2px solid rgba(96, 80, 60, 0.34);
+}
+
+.sv-curtain-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 14px;
+  background: var(--sv-cinnabar);
+  color: #fff8ee;
+  border: 2px solid #f7ecda;
+  box-shadow: 0 0 0 1.5px var(--sv-cinnabar);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.sv-curtain-title {
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 700;
+  letter-spacing: 6px;
+  color: #1b1815;
+}
+
+.sv-curtain-perspective {
+  margin-top: 12px;
+  font-size: 17px;
+  letter-spacing: 2px;
+  color: #8a2c1c;
+  font-weight: 600;
+}
+
+.sv-curtain-homage {
+  margin-top: 8px;
+  font-size: 14.5px;
+  letter-spacing: 1.5px;
+  color: #534a3f;
+}
+
+.sv-curtain-skip {
+  margin-top: 22px;
+  font-size: 12px;
+  letter-spacing: 1.2px;
+  color: #7c7163;
+}
+
+/* --------------------------------------------------------------------------
+ * 5. 原生顶层 <dialog>：十二关印匣（遵循 Modern Web Guidance 规范）
+ * -------------------------------------------------------------------------- */
+dialog.sv-seal-dialog {
+  padding: 0;
+  border: 1.5px solid #bda988;
+  border-top: 5px solid var(--sv-cinnabar);
+  border-radius: 5px;
+  width: min(920px, calc(100vw - 28px));
+  max-height: calc(100dvh - 32px);
+  background: linear-gradient(180deg, #f5eee0 0%, #eae0cc 100%);
+  color: var(--sv-ink-black);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.56);
+}
+
+dialog.sv-seal-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.sv-seal-dialog::backdrop {
+  background: rgba(14, 12, 10, 0.66);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog.sv-seal-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.sv-dialog-inner {
+  padding: 18px 22px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sv-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(122, 104, 80, 0.28);
+}
+
+.sv-dialog-title {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: 2.5px;
+  color: #1c1814;
+}
+
+.sv-dialog-sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--sv-ink-muted);
+}
+
+.sv-dialog-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sv-dialog-ghost-btn,
+.sv-dialog-close-btn {
+  appearance: none;
+  padding: 6px 13px;
+  border-radius: 3px;
+  border: 1px solid rgba(114, 96, 74, 0.42);
+  background: rgba(255, 251, 243, 0.78);
+  color: #2b251e;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.sv-dialog-close-btn {
+  background: var(--sv-cinnabar);
+  border-color: var(--sv-cinnabar-dark);
+  color: #fff8ef;
+}
+
+.sv-dialog-ghost-btn:hover {
+  background: #fff;
+  border-color: var(--sv-cinnabar);
+}
+
+.sv-dialog-close-btn:hover {
+  background: var(--sv-cinnabar-bright);
+}
+
+.sv-level-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sv-season-group {
+  background: rgba(255, 252, 245, 0.62);
+  border: 1px solid rgba(138, 118, 92, 0.28);
+  border-radius: 4px;
+  padding: 10px 12px;
+}
+
+.sv-season-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sv-season-group-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: #221d18;
+}
+
+.sv-season-group-meta {
+  font-size: 12px;
+  color: #6f6353;
+}
+
+.sv-season-levels-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sv-season-levels-row--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sv-level-card {
+  appearance: none;
+  text-align: left;
+  padding: 8px 11px;
+  border-radius: 3px;
+  border: 1px solid rgba(124, 106, 82, 0.34);
+  background: #fbf7ee;
+  color: #221d18;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+
+.sv-level-card:hover {
+  background: #fffefb;
+  border-color: var(--sv-cinnabar);
+  transform: translateY(-1px);
+}
+
+.sv-level-card.is-current {
+  border: 1.5px solid var(--sv-cinnabar);
+  background: #fff5ea;
+  box-shadow: 0 0 0 1px rgba(191, 54, 34, 0.2);
+}
+
+.sv-level-card-main {
+  min-width: 0;
+}
+
+.sv-level-code {
+  font-size: 12px;
+  color: #8c3322;
+  font-weight: 700;
+}
+
+.sv-level-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f1b17;
+  margin-top: 1px;
+}
+
+.sv-level-stamp {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 2px 6px;
+  border-radius: 2px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid rgba(185, 50, 32, 0.55);
+  color: var(--sv-cinnabar);
+  background: rgba(191, 54, 34, 0.08);
+}
+
+.sv-level-stamp.is-pending {
+  border-color: rgba(130, 118, 102, 0.28);
+  color: #8a7f70;
+  background: transparent;
+  font-weight: 400;
+}
+
+/* --------------------------------------------------------------------------
+ * 6. 手机横屏与窄视口紧凑适配（如 844×390）—— 确保零溢出、零遮挡
+ * -------------------------------------------------------------------------- */
+@media (max-width: 960px) {
+  .sv-status-whisper {
+    display: none;
+  }
+  .sv-season-slips {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-height: 500px) {
+  .sv-topbar {
+    flex: 0 0 34px;
+    height: 34px;
+    padding: 0 8px;
+  }
+  .sv-progress-label {
+    font-size: 12.5px;
+  }
+  .sv-top-btn {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+  .sv-title-cover {
+    padding: 8px 12px;
+  }
+  .sv-cover-paper {
+    padding: 12px 18px 14px;
+    gap: 8px;
+    border-top-width: 4px;
+    border-bottom-width: 4px;
+    outline: none;
+  }
+  .sv-cover-vertical-seal {
+    width: 34px;
+    padding: 4px;
+    font-size: 11px;
+  }
+  .sv-main-title {
+    font-size: 26px;
+    letter-spacing: 6px;
+  }
+  .sv-sub-title {
+    margin-top: 3px;
+    font-size: 13px;
+    letter-spacing: 1.5px;
+  }
+  .sv-poetic-lead {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .sv-primary-seal-btn {
+    padding: 7px 16px 7px 12px;
+    font-size: 16px;
+  }
+  .sv-primary-seal-btn .sv-seal-char {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+  .sv-cover-quick-box {
+    padding-top: 6px;
+  }
+  .sv-quick-heading {
+    margin-bottom: 5px;
+    font-size: 12px;
+  }
+  .sv-season-slips {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .sv-season-slip {
+    padding: 5px 7px;
+  }
+  .sv-slip-vol {
+    font-size: 12px;
+  }
+  .sv-slip-tech {
+    font-size: 10.5px;
+  }
+  .sv-slip-homage {
+    display: none;
+  }
+  .sv-season-levels-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

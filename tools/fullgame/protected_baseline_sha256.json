@@ -1,0 +1,486 @@
+{
+  "capturedAt": "2026-12-23T19:15:26.631Z",
+  "count": 120,
+  "hashes": {
+    "assets/ink/act1_prologue.jpg": {
+      "sha256": "d7325aa3df8b5b46b1679074595faa599866d24d98199b31678be3a868e13019",
+      "bytes": 627290
+    },
+    "assets/ink/act2_foothills.jpg": {
+      "sha256": "37dd980faa40ba4e217692d704a3a39a88280e61df922512e3a3754ee2f79f6a",
+      "bytes": 676874
+    },
+    "assets/ink/bg_cliff.jpg": {
+      "sha256": "77ce88ed2bf7fdd306b710144e1eb38ab0b473b7aac5a6b9b20b7475925aee94",
+      "bytes": 638836
+    },
+    "assets/ink/ch2_ferry_occluder.jpg": {
+      "sha256": "f58a62829b134d87384eb9e78ba6784dc48915304452bd3a18b4f038850d28c8",
+      "bytes": 495023
+    },
+    "assets/ink/ch2_night_ferry_bg.jpg": {
+      "sha256": "ed910f987c3c4a767e899d99fa107d1d10c05eb14874c348d1764348ee0f0f00",
+      "bytes": 742698
+    },
+    "assets/ink/character_ref.jpg": {
+      "sha256": "40cb8b8d964d740e69fc2bb0d670ce408e31ec58cd80b2db37ac9cccae899687",
+      "bytes": 294051
+    },
+    "assets/ink/fg_props.jpg": {
+      "sha256": "515824ae3710e7da82b8727e4c37b9c7e208b86d4353031a0f71f2ec85dc7b2e",
+      "bytes": 484200
+    },
+    "assets/ink/opening_1_inkspill.jpg": {
+      "sha256": "19796bf73f5c3e5edf94f19dfd5d3f5b64fdb0374797396a85e88936f8b276cf",
+      "bytes": 768188
+    },
+    "assets/ink/opening_2_awakening.jpg": {
+      "sha256": "5d807fe5559d36c3e4364f55f673a3f93fda9ee0102d2d663b11264793f7d5cc",
+      "bytes": 754460
+    },
+    "assets/ink/opening_3_lantern.jpg": {
+      "sha256": "6f6e11205008c76d153ce0d4f47a2e5edc1d0ec30e7fe5b852de9ad9eb93e309",
+      "bytes": 750234
+    },
+    "assets/ink/pure_wet_ink_pines.jpg": {
+      "sha256": "fd7d11c7c543bcc1c3dbd2bef2eb9a65e1cd9f30b159f2000aaa34ac18efa432",
+      "bytes": 487527
+    },
+    "assets/ink/reference_target.jpg": {
+      "sha256": "531c31b67a83eb7a76046c33c0ad7f0d822024d7835b21c5dd42ec840401322d",
+      "bytes": 733149
+    },
+    "assets/ink/seam_1_2.jpg": {
+      "sha256": "a420dcf912e0566786286c238d307952609c5dd145021e7a1342e794406e0b12",
+      "bytes": 366082
+    },
+    "assets/ink/seam_2_3.jpg": {
+      "sha256": "2d4dbee7c54bca17e105962b877c8e1bede27c53a629ff0d9b85a0cfb1c58e45",
+      "bytes": 608863
+    },
+    "assets/ink/seam_3_4.jpg": {
+      "sha256": "57d0d6c2e46e9a9b644722ba02538569fed6c8345a5e4ebf38545be8c1893528",
+      "bytes": 483706
+    },
+    "assets/ink/traveler_sheet.jpg": {
+      "sha256": "40cb8b8d964d740e69fc2bb0d670ce408e31ec58cd80b2db37ac9cccae899687",
+      "bytes": 294051
+    },
+    "assets/ink/traveler_walk8_emptyhand.jpg": {
+      "sha256": "13db3bf55762962eace97f1eed9922e1f7ab8277bf1634a6f35ba0cd715e8cdb",
+      "bytes": 483609
+    },
+    "assets/ink/traveler_walk8_lantern.jpg": {
+      "sha256": "fc9159f4eb87434ce63480bdad7e4539d67d28b031bfcaeaedf6998bce886462",
+      "bytes": 413479
+    },
+    "assets/models/bonfire_brazier.glb": {
+      "sha256": "a47301f06ba4b56db01be15cc255ba212e589a7b2887c5365abbf0503c20ff19",
+      "bytes": 13070256
+    },
+    "assets/models/cliff_rock.glb": {
+      "sha256": "d66707fc477600955867c7b19b2044512f3d1cf24102c92004e86d79eed1c677",
+      "bytes": 13075264
+    },
+    "assets/models/opt/bonfire_brazier.glb": {
+      "sha256": "abbc76e4fb3e24486b645b3c881c514c53641ec258891068ec5d6cd8afd0f6a9",
+      "bytes": 1056968
+    },
+    "assets/models/opt/cliff_rock.glb": {
+      "sha256": "45f1397e43289a08e369b48d1803527c82c482c61c507db4450796d4d17a3dea",
+      "bytes": 1070404
+    },
+    "assets/models/opt/palace_lantern.glb": {
+      "sha256": "9b0a6f17d0ceae827e635cef02916f6c21b9f66c9343ba9513084ed5976e1941",
+      "bytes": 914364
+    },
+    "assets/models/opt/pavilion.glb": {
+      "sha256": "c44251011356003df310378cfb5f74e5693681c3dd7a8a18a4ee1a9a3830def4",
+      "bytes": 2104352
+    },
+    "assets/models/opt/pine_winter.glb": {
+      "sha256": "1322932b635b8b0077a8e4e19eea5f665f6469eaf44739a6900457ecf20119ea",
+      "bytes": 1445052
+    },
+    "assets/models/opt/traveler_rigged.glb": {
+      "sha256": "1ba3bf2fe1995f853b4f86c9a6c57a4ef240b167d8146b9365272e2ea30e221f",
+      "bytes": 1159240
+    },
+    "assets/models/opt/water_pavilion_window.glb": {
+      "sha256": "4194719bad8935683560c949719fa051b55e7bc0443863313c76398345b7c7b5",
+      "bytes": 690576
+    },
+    "assets/models/opt/wupeng_boat.glb": {
+      "sha256": "de25a9a9db68ed2528af9ebf2e6f7631f951bb16c389d77720bb052da3cfbf9f",
+      "bytes": 1424256
+    },
+    "assets/models/palace_lantern.glb": {
+      "sha256": "9b0a6f17d0ceae827e635cef02916f6c21b9f66c9343ba9513084ed5976e1941",
+      "bytes": 914364
+    },
+    "assets/models/pavilion.glb": {
+      "sha256": "497cd3ec9d2b3f6945478e74132ddc06aa64b556a2abe316f4eddabfad9983e9",
+      "bytes": 18006716
+    },
+    "assets/models/pine_winter.glb": {
+      "sha256": "5448ebdb59cc687174afb4ccf55310efb0bdd6d1acf9631a1856bfed72a51cd8",
+      "bytes": 14428536
+    },
+    "assets/models/traveler_3d_raw.glb": {
+      "sha256": "fdf0e26787568c8f0d4a42c506f61b68d2e2f3a89e0bfe01a1ec734b5359df8a",
+      "bytes": 13508140
+    },
+    "assets/models/water_pavilion_window.glb": {
+      "sha256": "4194719bad8935683560c949719fa051b55e7bc0443863313c76398345b7c7b5",
+      "bytes": 690576
+    },
+    "assets/models/wupeng_boat.glb": {
+      "sha256": "1d9a205762b78360f94cc5c6801484fa1b45d3facf61741a59b8e562b304f811",
+      "bytes": 13223212
+    },
+    "assets/sfx/cloth_00.wav": {
+      "sha256": "019fadccf69b257a1c555d478187736748059919385dae39bfd223c7b81beabb",
+      "bytes": 14758
+    },
+    "assets/sfx/cloth_01.wav": {
+      "sha256": "beeff8c6838b029acb9a922a64ad8c908fcffbdcc270d2616e40f086f57f08f3",
+      "bytes": 12592
+    },
+    "assets/sfx/cloth_03.wav": {
+      "sha256": "c31ff6ca28e95e56877a0b93eefef58147b2d3b174bca85ac6614d47957aa2c7",
+      "bytes": 12552
+    },
+    "assets/sfx/grass_00.wav": {
+      "sha256": "3e2e83afdc47e1bc7777040e9ca086123655cca7fdde2606b573607098ea0b95",
+      "bytes": 33338
+    },
+    "assets/sfx/grass_01.wav": {
+      "sha256": "b15ff97a920ae74b66bc963fd1f3394832283ede3938cabdd4fef7c379662b47",
+      "bytes": 33338
+    },
+    "assets/sfx/grass_02.wav": {
+      "sha256": "7560101d45c974cde559530c8f6244b819a58b1fd147054a39a2d4071db785b4",
+      "bytes": 33338
+    },
+    "assets/sfx/grass_03.wav": {
+      "sha256": "e00db2ac7345dbb6788ac54e221c2954463ecf4a5d8665d4cb69142ff7423e57",
+      "bytes": 33338
+    },
+    "assets/sfx/mud_06.wav": {
+      "sha256": "3586a94d343d16a063f3745dcbc0f29eff0df18e3ba55e910abde626088db7d1",
+      "bytes": 23922
+    },
+    "assets/sfx/mud_10.wav": {
+      "sha256": "980d63ff8381ebe3670329e025933dd9523fae78ada476026f1a200d3c877300",
+      "bytes": 24110
+    },
+    "assets/sfx/mud_11.wav": {
+      "sha256": "ba66f31ce4afa70ecfa4bdf1a9023839907ed99c162b589d3c612d85e35e43cd",
+      "bytes": 17726
+    },
+    "assets/sfx/mud_24.wav": {
+      "sha256": "d013cc8ba252c2f67702c78a9d8287e266df639829d94ca5f1ee6a6567b820db",
+      "bytes": 16478
+    },
+    "assets/sfx/mud_25.wav": {
+      "sha256": "59d634809ab6c2f6c92b4f31d1d008be4ceff538b572e75c45146924bc76a6fb",
+      "bytes": 19814
+    },
+    "assets/sfx/rpg_00.wav": {
+      "sha256": "12d5ccf034cd0a7eae22747386320c19f45e436c4eda51354c8820ec8922df7f",
+      "bytes": 19642
+    },
+    "assets/sfx/rpg_01.wav": {
+      "sha256": "77279b1c083ec7d45e4d8994f5872cf9ee9ccb1789bf819e73015acbb6004f03",
+      "bytes": 21864
+    },
+    "assets/sfx/stone_00.wav": {
+      "sha256": "3cd63e37d80f6118fc58293930043842725a2da1215f3519c3ddc6d8c7943f48",
+      "bytes": 9160
+    },
+    "assets/sfx/stone_01.wav": {
+      "sha256": "0e15c300811ea1bc83ee451e6b63012647737ca42f0d692001c50805ccf2a356",
+      "bytes": 9308
+    },
+    "assets/sfx/stone_02.wav": {
+      "sha256": "cfec61c3e7597d1b8b0b9c02d4d7f815bab5cb368e80040db097266da2d7a8da",
+      "bytes": 9770
+    },
+    "assets/sfx/stone_03.wav": {
+      "sha256": "ad58cfdd43082c2148aeff7664673748d3fea4dcf3fdc951fb7f7efb5d9afdb7",
+      "bytes": 9558
+    },
+    "assets/sfx/wet_01.wav": {
+      "sha256": "0409272f540d320cdb8143881bb30548e91d274875dc5ab6866e395be4e35304",
+      "bytes": 24798
+    },
+    "assets/sfx/wet_02.wav": {
+      "sha256": "fdaee10ae5ce6fdcaab8263b9e9cbfeca19dc7b54095b6346c579445420cd712",
+      "bytes": 30278
+    },
+    "assets/sfx/wet_03.wav": {
+      "sha256": "385a3f125f49c968460b45cf307beca8d15d9d76e974f02fcebcb3d1301314a8",
+      "bytes": 30982
+    },
+    "assets/sfx/wood_00.wav": {
+      "sha256": "58edff4b14de790506694e6c478bd9a114208950dc090be35f415d30fde8790a",
+      "bytes": 24004
+    },
+    "assets/sfx/wood_01.wav": {
+      "sha256": "f122d5c20d78b8e151ff36646b7a76ddff066f2fada8ee0e91ccb4204482c0b0",
+      "bytes": 22004
+    },
+    "index.html": {
+      "sha256": "b368658f71fff9a5f6009b8eb7df35c91afc5db3f76d58732830f35dd5977376",
+      "bytes": 12552
+    },
+    "package.json": {
+      "sha256": "58e35ec310f3ac2136ff9232a6816c10f15fccc3da11031f189340e70702b70a",
+      "bytes": 653
+    },
+    "src/client/assets.mjs": {
+      "sha256": "fa81ff188930f1b2cdb7d6185ef822c100359e071017bb9d881047376fa2f089",
+      "bytes": 25298
+    },
+    "src/client/audio.mjs": {
+      "sha256": "20f26830dbe36d7f9f8f100076259cec5e8d8b6fa81db8bd7434d36736bf1cd6",
+      "bytes": 283
+    },
+    "src/client/charAudioDemoMain.mjs": {
+      "sha256": "f93a160468d827331eacf8e369ba313268cee34294d3adc275b51f2ea4472cab",
+      "bytes": 35414
+    },
+    "src/client/classicalAudio.mjs": {
+      "sha256": "6fc4b0ff3f77c43e3500f51a2f155e5f8aeac97ee8a3d93969f3b0d9e230129a",
+      "bytes": 45491
+    },
+    "src/client/guizang_input.js": {
+      "sha256": "ffbf2c974abc0b02113994e03b0bd211f2e939b8f9975d51cec171c11c8094f7",
+      "bytes": 2980
+    },
+    "src/client/inkBridgeCanvas.mjs": {
+      "sha256": "0694303ea5c0e36f0fda658949c7ab28905231ca50f36fb0147de25c12f63f18",
+      "bytes": 15701
+    },
+    "src/client/inkTraveler2d.mjs": {
+      "sha256": "b1bfabc3cac39d38036ad3f5c4d187f2dcc6b85de756faa158d338d43bd0643f",
+      "bytes": 43536
+    },
+    "src/client/main.mjs": {
+      "sha256": "650f948b8357c8dd1e8213193f752d03636814b64f7266fe4c108d8384746e1c",
+      "bytes": 63796
+    },
+    "src/client/openingCinematic.mjs": {
+      "sha256": "0a9c64f6bb79f966d58032ef72ced9a0465e43456f0507ab80060b2c55b59578",
+      "bytes": 10384
+    },
+    "src/client/scrollCanvas2d.mjs": {
+      "sha256": "debc784b1001b8c001a76333df1f9b64c7b3140012482dd3d464891050b4f602",
+      "bytes": 92067
+    },
+    "src/fullgame/autumn/autumnChapter.mjs": {
+      "sha256": "b202cc82e87f4a133e114ca2e7a0b45932e21a5b6eefc657971e5a4067908277",
+      "bytes": 57030
+    },
+    "src/fullgame/autumn/autumnLogic.mjs": {
+      "sha256": "99784a9f6e5437f0822856dbe94158aeaf809c93aa918d653de0d7b6e2ef05ee",
+      "bytes": 33834
+    },
+    "src/fullgame/autumn/autumnSceneBuilders.mjs": {
+      "sha256": "9346ec6a52c9ce56a00782f5b23098083edd9fd91557dd0eeab20ac39ded6b2a",
+      "bytes": 41811
+    },
+    "src/fullgame/autumn/glbLoader.mjs": {
+      "sha256": "51762ca85fb7e0e334f112be08a08b7aff11d531ec30dc652606697ea7a98016",
+      "bytes": 19935
+    },
+    "src/fullgame/autumn/travelerController.mjs": {
+      "sha256": "3b60e040875c4fe053674e412662abc6bf052b46332731967f778102b6388154",
+      "bytes": 8971
+    },
+    "src/fullgame/finale/finaleChapter.mjs": {
+      "sha256": "c4cc5ce9bffdea33964ab41e8111820ecd08504870c9842c4f3d4d3143a607f6",
+      "bytes": 48576
+    },
+    "src/fullgame/spring/springAudio.mjs": {
+      "sha256": "ef48ca0fed85cf5f9e081b14c6151af7961cd3cf4094e7d3c9274e8feecf198d",
+      "bytes": 8794
+    },
+    "src/fullgame/spring/springChapter.mjs": {
+      "sha256": "b5d3bea669c07ea3018d9f54be88a6599e9f5e002ae0e5714bfd9507e979b5cf",
+      "bytes": 73779
+    },
+    "src/fullgame/spring/springLogic.mjs": {
+      "sha256": "110936c668b6ef746852f2ca9b0755ba1323b026e4376a9e93fbf45279886b3b",
+      "bytes": 23116
+    },
+    "src/fullgame/summer/summerChapter.mjs": {
+      "sha256": "860ce1627642e81ea007d91c840f33e1c0069fb2147f15a3992f0665a5091203",
+      "bytes": 70281
+    },
+    "src/fullgame/summer/summerLogic.mjs": {
+      "sha256": "d27d80d888c912d35e7733c52ee288c45eb339fadae279a091275e5c7861c802",
+      "bytes": 24395
+    },
+    "src/fullgame/winter/winterChapter.mjs": {
+      "sha256": "5d3314544c30c9b0551255eb5c400f7d998289f900a2b18b05c166af55056a8c",
+      "bytes": 74836
+    },
+    "src/fullgame/winter/winterFx.mjs": {
+      "sha256": "f12240044bd503d20e604f0835b3b78f2fb04207630d185b081d2e6f5a0e5c68",
+      "bytes": 30685
+    },
+    "src/fullgame/winter/winterGltfLoader.mjs": {
+      "sha256": "660fe0809726fb59bb98a9cfffdfb62826d8f002ac7c0b8193ce5d19b8a99763",
+      "bytes": 13018
+    },
+    "src/fullgame/winter/winterLogic.mjs": {
+      "sha256": "235a465453e50cc3c94bc4f6690d1328fb1d3c26c9fd87e444cc8331719926eb",
+      "bytes": 15359
+    },
+    "src/logic/bridgeSafetyLock.mjs": {
+      "sha256": "700fa2a0054855a8be07e717c27ad0d0a9b1e761dff5bc721dd95508a7238300",
+      "bytes": 11549
+    },
+    "src/logic/ik2d.mjs": {
+      "sha256": "322c40fbac2f7771e584015cff112eb5f19a905ab01385dd1cdfc074619651b9",
+      "bytes": 27618
+    },
+    "src/logic/inkNoise.mjs": {
+      "sha256": "ace0b9ac80457ff466e4cc1cedbb644b05ffee19ebe78579aa912030df58e89a",
+      "bytes": 1717
+    },
+    "src/logic/scroll2d.mjs": {
+      "sha256": "bb57e3e08533d9398fcf896298a219cee34d81fdf77a66882c3e83dd3563996b",
+      "bytes": 77784
+    },
+    "src/logic/story.mjs": {
+      "sha256": "a3337120741e3e11bbc53b2dd2cb7e0a13362062adc4365614ff9580f1e5b64b",
+      "bytes": 5005
+    },
+    "src/logic/truePineShadow2d.mjs": {
+      "sha256": "c36120ea5ca2cd1cc20993f9fc486d1113fc1db144fe97c640610781b742df2a",
+      "bytes": 41577
+    },
+    "src/pilot25d/assets/pilot25d_fg_willow_reeds.jpg": {
+      "sha256": "20b53f6265b654bec4d1bb85d9700a0691779ac27e0082652d2c17fb38aa6e7d",
+      "bytes": 266793
+    },
+    "src/pilot25d/assets/pilot25d_traveler_parts.json": {
+      "sha256": "a9462560ab9e3c7af520a4242f45f5b4b52f9b7512403e7caea1593473409652",
+      "bytes": 4540
+    },
+    "src/pilot25d/assets/pilot25d_traveler_parts.png": {
+      "sha256": "297150d57880de966b104d159a9ec0ec6310716c307b7b9424648b2d9c597b20",
+      "bytes": 209683
+    },
+    "src/pilot25d/inkRig60fps.mjs": {
+      "sha256": "bb15fdc54f85de4d59cda7a66b4f9ff8402d9111ad9a18010779030c145631db",
+      "bytes": 42788
+    },
+    "src/pilot25d/layerExtractor.mjs": {
+      "sha256": "2a2311e5091e489f9bde1f68f429d4ee40398014ffd7ef709178f268acea21a2",
+      "bytes": 60210
+    },
+    "src/pilot25d/pilotLogic.mjs": {
+      "sha256": "c887ff5981d255869294f388958b5b5cff517ed83aa95b192c9bb63ef6fd3c2f",
+      "bytes": 15555
+    },
+    "src/pilot25d/pilotMain.mjs": {
+      "sha256": "4eabadb3916ae7c69a41823a95b6096ec7bbb9d6bc09b1e70fe26f31ade1dd2a",
+      "bytes": 30736
+    },
+    "src/pilot25d/pilotTemplate.html": {
+      "sha256": "d96425f92619c82f6dea2be172e00b6047c9e009760974346915bc4152697ddd",
+      "bytes": 12373
+    },
+    "src/pilot25d/webgl2Renderer.mjs": {
+      "sha256": "9d7bf92e2215799880b92d01346878c05ce2336b82cd4f29d59c614525b2718d",
+      "bytes": 87165
+    },
+    "src/threejs/hanjiangLogic.mjs": {
+      "sha256": "b6d312f4c44ceb8395dfa2d751c00cf9f230890ab383132c773070c4738d57b3",
+      "bytes": 23753
+    },
+    "src/threejs/hanjiangMain.mjs": {
+      "sha256": "8c62ee74a647c69f2bdeddde795132200b269f3674ceb1ce71014dde6fed7906",
+      "bytes": 44715
+    },
+    "src/threejs/hanjiangScene.mjs": {
+      "sha256": "a7ddc20fd533afaba180f3e690c7d6b48a331c9b418d33cd2f3b1892b19c22f9",
+      "bytes": 65004
+    },
+    "src/threejs/hanjiangTemplate.html": {
+      "sha256": "5e72858a6bfc5c9aa14b301de304b1e12e0a1a2d99b40c822c8b880b5fdcf7d1",
+      "bytes": 14172
+    },
+    "src/threejs/inkMaterials.mjs": {
+      "sha256": "7dddfe1de5a9065da0b741349953c10cf255ad39b8b7105c1539135000ad9d77",
+      "bytes": 29628
+    },
+    "src/threejs/inkPostPass.mjs": {
+      "sha256": "b6403776b8e694378d4cf3337e9dccc3f611ed1af50bbfe5ee590e9b7dd475ba",
+      "bytes": 7939
+    },
+    "src/threejs/seasonCamera.mjs": {
+      "sha256": "84a5fc639e48430265ddc5a1816ad1f15fb5ea141574a2aa0a3e3ad6bdacf25f",
+      "bytes": 13121
+    },
+    "src/threejs/traveler3D.mjs": {
+      "sha256": "8e8bd05d95ee6e3054e61827b21faf9fc10fbddd4a493c679fdc12d3fe2f04b3",
+      "bytes": 17635
+    },
+    "test/logic.test.mjs": {
+      "sha256": "c6c07ae73994c4e62ab2ff305c707a0753f937f09c5289f5123e29b803a96c06",
+      "bytes": 19923
+    },
+    "test/shadow-logic.test.mjs": {
+      "sha256": "b82f6443d5ee08e3b9450b1110bdf8335e009b8ff6faf39c954f50d0b5d2fb67",
+      "bytes": 23851
+    },
+    "test/stage1_char_audio.test.mjs": {
+      "sha256": "9e14a0954e2a6a82701ffd7c3c6bb5e03be3299e21a265c3a5ced6bbfd96c0d4",
+      "bytes": 18540
+    },
+    "tools/fullgame/verify_autumn.mjs": {
+      "sha256": "e11cf7de95850fbbf1e5223ed03823dff0a60c0029b3ce78185ba0455df7e1bd",
+      "bytes": 26357
+    },
+    "tools/fullgame/verify_spring_summer.mjs": {
+      "sha256": "32a3d9029c964620d00ddf675f888428b9b6764b97b5643de2865330a975ae18",
+      "bytes": 30368
+    },
+    "tools/fullgame/verify_winter_finale.mjs": {
+      "sha256": "f2547d09fa95f7464bcc4d883f20d375a4d013b3f1c7d4991481c61ef61651d3",
+      "bytes": 24986
+    },
+    "vendor/three.module.min.js": {
+      "sha256": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7",
+      "bytes": 691648
+    },
+    "启动影谷长卷_桌面独立窗口.bat": {
+      "sha256": "316bafb6965f5acbce6086f5bb36a600b36f1d969b44aaecb49fafab87259012",
+      "bytes": 1446
+    },
+    "影谷_25D质感样板_夜渡.html": {
+      "sha256": "9550d96e036dd5ba8396e6a80381850e522d1ef79e30c7d86fcb172232f6fd06",
+      "bytes": 2679494
+    },
+    "影谷_ThreeJS_寒江独钓.html": {
+      "sha256": "20ee37b1879f981134587e1a7d2fe1e03cd9e3610fe511fd1840d32ea22b5fb7",
+      "bytes": 1416610
+    },
+    "影谷_v2场景实机演示.html": {
+      "sha256": "192dc1f4e51488d5addccd8032392c30adfd4834d223403d20247ca109758e29",
+      "bytes": 13797352
+    },
+    "影谷_人物与音效验收.html": {
+      "sha256": "cce5670f5e4afa9a6f4b9ffb0a0c67d4bba27cb589d3779c10e20d960d05702f",
+      "bytes": 1047862
+    },
+    "影谷长卷.html": {
+      "sha256": "3460c12140f66ebf4c69eb926ae7d080795afc33bed9e761e5f4b2e4a71d6cd6",
+      "bytes": 5044371
+    }
+  }
+}

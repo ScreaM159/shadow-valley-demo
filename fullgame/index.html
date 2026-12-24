@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>影谷长卷 · 四时入画 · 踏影寻灯（十二关完整流程版）</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="sv-app" class="sv-app" data-view="cover">
+    <!-- 极简顶部宋锦水墨印章栏（<= 38px 独立天头栏，绝不遮挡任何章节画布或原有 HUD） -->
+    <header id="sv-topbar" class="sv-topbar" hidden aria-label="画卷进度与控制栏">
+      <div class="sv-topbar-left">
+        <span id="sv-progress-seal" class="sv-cinnabar-chip" aria-hidden="true">春</span>
+        <span id="sv-progress-label" class="sv-progress-label">卷一 · 早春｜1-1 序·落笔初晴</span>
+        <span id="sv-status-whisper" class="sv-status-whisper" aria-live="polite"></span>
+      </div>
+      <div class="sv-topbar-right" role="toolbar" aria-label="画卷快捷操作">
+        <button type="button" id="btn-open-levels" class="sv-top-btn sv-top-btn--seal" title="打开十二关印匣任选关卡">
+          <span class="sv-btn-dot" aria-hidden="true">印</span>选关
+        </button>
+        <button type="button" id="btn-reset-level" class="sv-top-btn" title="重置当前关卡 (快捷键 R)">
+          重来 (R)
+        </button>
+        <button type="button" id="btn-quality-toggle" class="sv-top-btn" title="实时切换渲染画质">
+          流畅
+        </button>
+        <button type="button" id="btn-audio-toggle" class="sv-top-btn" title="开关四季衔接声景">
+          音韵
+        </button>
+        <button type="button" id="btn-collapse-topbar" class="sv-top-collapse" aria-label="收起顶部印章栏" title="收起顶部栏">
+          ▴
+        </button>
+      </div>
+    </header>
+
+    <!-- 顶部栏收起后的极小悬浮朱砂印章钮 -->
+    <button
+      type="button"
+      id="btn-expand-topbar"
+      class="sv-expand-seal"
+      hidden
+      aria-label="展开顶部水墨印章栏"
+      title="展开顶部印章栏"
+    >
+      印
+    </button>
+
+    <!-- 章节全幅实机挂载画心舞台 -->
+    <main id="chapter-stage" class="sv-chapter-stage" aria-label="影谷长卷游戏画心"></main>
+
+    <!-- 开篇卷轴封面（Title Cover） -->
+    <section id="sv-title-cover" class="sv-title-cover" aria-labelledby="sv-main-title">
+      <div class="sv-cover-ink-bg" aria-hidden="true">
+        <svg class="sv-cover-mountains" viewBox="0 0 1440 860" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="mistWashA" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3c4642" stop-opacity="0.22" />
+              <stop offset="65%" stop-color="#5d6862" stop-opacity="0.08" />
+              <stop offset="100%" stop-color="#efe8d7" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="mistWashB" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#252c29" stop-opacity="0.32" />
+              <stop offset="72%" stop-color="#47504b" stop-opacity="0.10" />
+              <stop offset="100%" stop-color="#efe8d7" stop-opacity="0" />
+            </linearGradient>
+            <radialGradient id="lanternGlowCover" cx="76%" cy="56%" r="18%">
+              <stop offset="0%" stop-color="#e35633" stop-opacity="0.34" />
+              <stop offset="55%" stop-color="#d96b38" stop-opacity="0.11" />
+              <stop offset="100%" stop-color="#efe8d7" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <path fill="url(#mistWashA)" d="M0,510 Q180,320 370,410 T760,310 T1150,390 T1440,295 L1440,860 L0,860 Z" />
+          <path fill="url(#mistWashB)" d="M0,620 Q230,455 470,545 T960,450 T1440,515 L1440,860 L0,860 Z" />
+          <rect width="1440" height="860" fill="url(#lanternGlowCover)" />
+          <!-- 远渚孤舟与悬崖水墨松枝意象 -->
+          <path d="M1045,512 Q1095,522 1146,506" stroke="#2c2823" stroke-opacity="0.42" stroke-width="2.4" fill="none" stroke-linecap="round" />
+          <path d="M1082,511 C1088,500 1106,500 1112,511 Z" fill="#2c2823" fill-opacity="0.38" />
+          <circle cx="1126" cy="503" r="3.2" fill="#c93b25" fill-opacity="0.86" />
+        </svg>
+      </div>
+
+      <div class="sv-cover-scroll-frame">
+        <div class="sv-cover-stave sv-cover-stave--left" aria-hidden="true"></div>
+
+        <div class="sv-cover-paper">
+          <div class="sv-cover-header-row">
+            <span class="sv-cover-colophon">北宋山水光影手卷 · 岁次丙午新装</span>
+            <div class="sv-cover-prefs">
+              <button type="button" id="btn-cover-quality" class="sv-cover-pref-btn">
+                画质：流畅 60FPS（推荐）
+              </button>
+              <button type="button" id="btn-cover-levels" class="sv-cover-pref-btn">
+                十二关印匣
+              </button>
+            </div>
+          </div>
+
+          <div class="sv-cover-hero">
+            <div class="sv-cover-vertical-seal" aria-hidden="true">
+              <span>四时</span>
+              <span>影戏</span>
+            </div>
+            <div class="sv-cover-title-block">
+              <h1 id="sv-main-title" class="sv-main-title">影谷长卷</h1>
+              <p class="sv-sub-title">四时入画 · 踏影寻灯 · 十二关完整流程版</p>
+              <p class="sv-poetic-lead">
+                拨早春日轮渡郭熙烟涧，引千里江山青绿流萤，涉马远秋溪推冰裂花窗，举雪夜孤灯合范宽寒林，终携四时步履出画归卷。
+              </p>
+            </div>
+          </div>
+
+          <div class="sv-cover-cta-row">
+            <button type="button" id="btn-start-journey" class="sv-primary-seal-btn">
+              <span class="sv-seal-char" aria-hidden="true">启</span>
+              <span>展卷启程</span>
+              <small id="sv-start-subnote">自 卷一·早春 1-1 循序入画</small>
+            </button>
+          </div>
+
+          <div class="sv-cover-quick-box" aria-label="任选一卷试玩">
+            <div class="sv-quick-heading">
+              <span>任选一卷试玩</span>
+              <small id="sv-progress-summary">已钤通关印 0 / 12 关</small>
+            </div>
+            <div class="sv-season-slips" role="group" aria-label="五卷直入入口">
+              <button type="button" class="sv-season-slip" data-jump-season="spring">
+                <span class="sv-slip-vol">卷一 · 早春</span>
+                <span class="sv-slip-tech">2D 宋画水墨 · 3关</span>
+                <span class="sv-slip-homage">郭熙《早春图》</span>
+              </button>
+              <button type="button" class="sv-season-slip" data-jump-season="summer">
+                <span class="sv-slip-vol">卷二 · 夏夜</span>
+                <span class="sv-slip-tech">60° 俯视 2.5D · 3关</span>
+                <span class="sv-slip-homage">王希孟《千里江山》</span>
+              </button>
+              <button type="button" class="sv-season-slip" data-jump-season="autumn">
+                <span class="sv-slip-vol">卷三 · 早秋</span>
+                <span class="sv-slip-tech">45° 斜俯真 3D · 3关</span>
+                <span class="sv-slip-homage">马远《寒江独钓》</span>
+              </button>
+              <button type="button" class="sv-season-slip" data-jump-season="winter">
+                <span class="sv-slip-vol">卷四 · 冬夜</span>
+                <span class="sv-slip-tech">第一人称举灯 3D · 3关</span>
+                <span class="sv-slip-homage">范宽《雪景寒林》</span>
+              </button>
+              <button type="button" class="sv-season-slip sv-season-slip--finale" data-jump-season="finale">
+                <span class="sv-slip-vol">终幕 · 归卷</span>
+                <span class="sv-slip-tech">狼毫回放 · 钤印鉴赏</span>
+                <span class="sv-slip-homage">八大山人留白手卷</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sv-cover-stave sv-cover-stave--right" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- 诗意跨季过场卷幕（1.5 秒自动淡入淡出，点击或按空格可即刻跳过） -->
+    <section
+      id="sv-season-curtain"
+      class="sv-season-curtain"
+      hidden
+      aria-live="assertive"
+      aria-label="跨季展卷过场"
+    >
+      <div class="sv-curtain-card">
+        <div id="sv-curtain-seal" class="sv-curtain-seal" aria-hidden="true">夏</div>
+        <div id="sv-curtain-title" class="sv-curtain-title">卷二 · 夏夜</div>
+        <div id="sv-curtain-perspective" class="sv-curtain-perspective">
+          60° 俯视 2.5D · 荷塘流萤与水面凝影
+        </div>
+        <div id="sv-curtain-homage" class="sv-curtain-homage">
+          致敬 北宋 · 王希孟《千里江山图》
+        </div>
+        <div id="sv-curtain-skip" class="sv-curtain-skip">正在展卷换季 · 点击或按 [空格] 可跳过</div>
+      </div>
+    </section>
+
+    <!-- 原生顶层模态 <dialog>：十二关印匣（支持点击外部 Light-Dismiss 与 Esc 关闭） -->
+    <dialog id="level-seal-dialog" class="sv-seal-dialog" closedby="any" aria-labelledby="seal-dialog-title">
+      <div class="sv-dialog-inner">
+        <div class="sv-dialog-head">
+          <div>
+            <h1 id="seal-dialog-title" class="sv-dialog-title">十二关印匣 · 四时行旅</h1>
+            <p class="sv-dialog-sub">点选任意一关即刻净场切换显存并展卷直入 · 已通关关卡钤朱砂勾印</p>
+          </div>
+          <div class="sv-dialog-head-actions">
+            <button type="button" id="btn-return-cover" class="sv-dialog-ghost-btn">返回封面</button>
+            <form method="dialog">
+              <button type="submit" class="sv-dialog-close-btn" autofocus aria-label="关闭十二关印匣">合匣 ✕</button>
+            </form>
+          </div>
+        </div>
+        <div id="sv-level-grid-host" class="sv-level-groups"></div>
+      </div>
+    </dialog>
+  </div>
+
+  <script type="module" src="../src/fullgame/appShell.mjs"></script>
+</body>
+</html>

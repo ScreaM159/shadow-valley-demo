@@ -1,0 +1,40 @@
+# Dependencies & caches
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+
+# Raw unoptimized 3D source models (~81 MB total; runtime uses assets/models/opt/*.glb ~9.5 MB)
+assets/models/*.glb
+!assets/models/opt/*.glb
+
+# Heavy historical single-file HTML bundles & exported share packs (generated locally)
+影谷长卷.html
+影谷_人物与音效验收.html
+影谷_25D质感样板_夜渡.html
+影谷_ThreeJS_寒江独钓.html
+影谷_v2场景实机演示.html
+*_分享版.html
+*_分享版.pdf
+
+# Large legacy diagnostic PNG screenshots (4-8 MB each) & superseded preview shots
+shots/*.png
+shots/fullgame-spring-check.jpg
+shots/fullgame-summer-check.jpg
+shots/fullgame-finale-check.jpg
+shots/fullgame-complete-showcase.jpg
+shots/node2-scene-autumn-preview.jpg
+shots/node2-scene-winter-preview.jpg
+shots/node2-traveler-3d-inspect.jpg
+shots/v*.jpg
+shots/pilot25d-*.jpg
+shots/threejs-m1-*.jpg
+
+# Legacy verification reports (keep core design doc & E2E report)
+v*-report.md
+v*_*-report.md
+pilot25d-*.md
+threejs-m1-*.md
+node2-*.md
+blender-poc-verification.md
