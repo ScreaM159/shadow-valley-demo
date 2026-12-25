@@ -1,0 +1,44 @@
+{
+  "wall_cloud_gap": {
+    "size": [
+      574,
+      246
+    ],
+    "gap_x_norm_at_mid": [
+      0.3624,
+      0.6376
+    ]
+  },
+  "pine_slender": {
+    "full_size": [
+      365,
+      318
+    ],
+    "fork_in_trunk": [
+      153,
+      125
+    ],
+    "branch_size": [
+      221,
+      87
+    ],
+    "fork_offset_in_branch": [
+      9,
+      30
+    ]
+  },
+  "waterwheel": {
+    "rotor_size": [
+      304,
+      304
+    ],
+    "rim_radius": 116.8,
+    "paddle_outer_radius": 139.8
+  },
+  "cloud_arch_cliff": {
+    "size": [
+      920,
+      665
+    ]
+  }
+}
