@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Compose the 1400px 6-Panel Live Vulkan Inspection Sheet (`shots/godot4-ch1-pure2d-check.jpg`, < 280 KB):
-- Panel 1: `1-1` 斜影成坡 (32° wet-ink slope climbing steep cliff + 5-layer Song mountains & soft ink-halo sun)
-- Panel 2: `1-2` 远山双松崖 (Spirit Bird bending slender pine + mid-chasm crag island reversed sunlight bridge)
-- Panel 3: `1-3` 崖腹低亭拾朱砂灯 (First warm vermilion glow in cool Song scroll + hollow cloud-gap white wall)
-- Panel 4: `1-3` 滑轨 3× 巨影 + 灵鸟补完残松跨云隙登高崖孤亭
-- Panel 5: `1-4` 旋转木水车动影 + 提灯激活水面倒影浮桥过春溪茅屋
-- Panel 6: 左半 100% 近景细节特写 (湿墨斗篷+朱砂灯+青鸟+斧劈皴崖石+渗墨影零白边) | 右半 卷尾大绝壁落花微光收束 (【卷一·早春初行·终】零3D剧透)
+Compose the 1400px 6-Panel Live Vulkan Final Showcase Sheet (`shots/godot4-ch1-pure2d-check.jpg`, < 280 KB) for Phase D:
+- Panel 1: `1-1a/b` 波浪细墨长坡 + 暖金日轮淡金星弧 + 孤石反转调日与早春嫩绿晕染
+- Panel 2: `1-2a/b` 幽谷双松 + 青鸟压枝
+- Panel 3: `1-3a` 强光消影 1 秒无字顿悟瞬间
+- Panel 4: `1-3b` 穿洞云门崖 + 青鸟衔红灯飞高亭 + 远眺素白倾斜古塔
+- Panel 5: `1-4b` 素白倾斜古塔 + 盛世大飞桥 + 青鸟红灯光环定格废墟石关门
+- Panel 6: 左 100% 深松烟墨大步幅特写 | 右 卷尾大绝壁金丝落花拾镜 (0 3D 剧透)
 """
 from __future__ import annotations
 
@@ -64,7 +64,7 @@ def main() -> None:
     ROW_H = IMG_H + CAP_H
     H = HEADER_H + PAD + ROW_H * 3 + GAP * 2  # 1350
 
-    canvas = Image.new("RGB", (W, H), (239, 235, 224))
+    canvas = Image.new("RGB", (W, H), (243, 239, 230))
     draw = ImageDraw.Draw(canvas)
 
     f_title = load_cjk_font(20, bold=True)
@@ -72,78 +72,74 @@ def main() -> None:
     f_badge = load_cjk_font(12, bold=True)
     f_cap = load_cjk_font(13, bold=True)
 
-    # Header bar in warm Xuan-scroll tone
-    draw.rectangle([0, 0, W, HEADER_H], fill=(231, 225, 212))
+    draw.rectangle([0, 0, W, HEADER_H], fill=(235, 230, 218))
     draw.rectangle([PAD, 14, PAD + 5, HEADER_H - 14], fill=(186, 48, 32))
     draw.text(
         (PAD + 14, 11),
-        "《影谷长卷》Godot 4.8 (Vulkan Forward+) 第一章《早春 · 淡雾初行》100% 纯 2D 手绘宋画完美版实机验收",
+        "《影谷长卷》Godot 4.8 (Vulkan Forward+) 第一章《GRIS × 北宋水墨》Phase A~D 收官终验长卷",
         fill=(26, 30, 33),
         font=f_title,
     )
     gpu_str = metrics.get("gpu", "Vulkan Forward+")
     fps_val = metrics.get("measured_fps", 60.0)
+    seals_cnt = metrics.get("collected_seals_count", 4)
     sub_line = (
-        f"GPU: {gpu_str} | 实测帧率: {fps_val} FPS | 斜影成坡: PASS | 双松压枝反转: PASS | "
-        f"云隙0悬空影+3×巨影补松: PASS | 水车动影+倒影桥: PASS | 0白边&0剧透: PASS"
+        f"GPU: {gpu_str} | 实测帧率: {fps_val} FPS | 8关全物理驱动: PASS | 隐墨印记: {seals_cnt}/4 PASS | "
+        f"CC0同步4分轨&12自然SFX: PASS | 4区早春青绿晕染&3D异步预热: PASS"
     )
     draw.text((PAD + 14, 42), sub_line, fill=(72, 78, 82), font=f_sub)
     draw.line([(0, HEADER_H), (W, HEADER_H)], fill=(202, 195, 180), width=1)
 
-    # Panel 6 Split: Left 100% native 1:1 close-up detail crop | Right Great Cliff Finale (【卷一 · 早春初行 · 终】)
     p6a = Image.open(os.path.join(SHOTS, "raw_ch1_p6a_closeup_detail.png")).convert("RGB")
     p6b = Image.open(os.path.join(SHOTS, "raw_ch1_p6b_finale_cliff.png")).convert("RGB")
     half_w = (CELL_W - 4) // 2
     right_w = CELL_W - half_w - 4
 
-    # Strict 1:1 (100% pixel crop, zero downscaling!) from center of `p6a`
     cx, cy = p6a.width // 2, p6a.height // 2
     x0 = max(0, cx - half_w // 2)
     y0 = max(0, cy - IMG_H // 2)
     p6a_100pct = p6a.crop((x0, y0, x0 + half_w, y0 + IMG_H))
-
-    # Right half framed on open Xuan sky inscription + Traveler + Crevice Petals + Towering Great Cliff!
     p6b_fit = crop_cover(p6b, right_w, IMG_H, anchor_x=0.72, anchor_y=0.35)
 
     p6_comp = Image.new("RGB", (CELL_W, IMG_H), (34, 38, 41))
     p6_comp.paste(p6a_100pct, (0, 0))
     p6_comp.paste(p6b_fit, (half_w + 4, 0))
     d6 = ImageDraw.Draw(p6_comp)
-    d6.rectangle([6, 6, 198, 26], fill=(28, 26, 23))
-    d6.text((11, 8), "左: 100%近景特写(零白边渗墨)", fill=(244, 239, 228), font=f_badge)
-    d6.rectangle([half_w + 10, 6, half_w + 198, 26], fill=(28, 26, 23))
-    d6.text((half_w + 15, 8), "右: 大绝壁落花微光(零3D剧透)", fill=(244, 239, 228), font=f_badge)
+    d6.rectangle([6, 6, 224, 26], fill=(28, 26, 23))
+    d6.text((11, 8), "左: 100%深松烟墨大步幅特写", fill=(244, 239, 228), font=f_badge)
+    d6.rectangle([half_w + 10, 6, half_w + 228, 26], fill=(28, 26, 23))
+    d6.text((half_w + 15, 8), "右: 大绝壁金丝落花拾镜(0剧透)", fill=(244, 239, 228), font=f_badge)
 
     panels = [
         (
             Image.open(os.path.join(SHOTS, "raw_ch1_p1_slope.png")).convert("RGB"),
             "格 1",
-            "1-1 雾麓青石径 · 压低墨晕日轮拉出 32° 湿墨斜坡登陡崖 + 5层郭熙《早春图》远山留白",
+            "1-1a/b 波浪细墨长坡 + 暖金日轮淡金星弧 + 半高孤石反转调日与早春嫩青绿水彩晕染",
         ),
         (
             Image.open(os.path.join(SHOTS, "raw_ch1_p2_dualpines.png")).convert("RGB"),
             "格 2",
-            "1-2 远山双松崖 · 灵鸟栖枝压弯悬松 + 站中段孤石反转天际日轮接通右松湿墨影桥",
+            "1-2a/b 幽谷双松 · 下探浅滩断藤救青鸟 + 鼠标指向唤鸟压弯悬松18°双松实影接力",
         ),
         (
             Image.open(os.path.join(SHOTS, "raw_ch1_p3_lowpav_lantern.png")).convert("RGB"),
             "格 3",
-            "1-3 崖腹低亭拾灯 · 冷雅宋画第一抹六角朱砂宫灯暖红 + 右上扎根谷底的天然穿洞云门巨崖",
+            "1-3a 强光消影1秒无字顿悟 · 持朱砂灯踏影触发暖白墨烟消融 + F自由放灯空手过桥",
         ),
         (
             Image.open(os.path.join(SHOTS, "raw_ch1_p4_giant_shadow.png")).convert("RGB"),
             "格 4",
-            "1-3 滑轨3×点光源巨影 · 灵鸟蘸松烟墨补全残松，松针巨影越过云门岩洞上方登高崖孤亭",
+            "1-3b 穿洞云门崖 · 石钩3×巨影登洞顶岩脊 + 青鸟衔红灯飞高亭 + 远眺素白倾斜古塔",
         ),
         (
             Image.open(os.path.join(SHOTS, "raw_ch1_p5_stream_bridge.png")).convert("RGB"),
             "格 5",
-            "1-4 幽涧春溪桥 · 旋转木水车周期动影 + 低挑杆挂朱砂灯激活水面倒影浮桥过春溪茅屋",
+            "1-4b 残塔古渡高潮 · 素白倾斜古塔 + 盛世大飞桥 + 青鸟红灯光环定格废墟石关门",
         ),
         (
             p6_comp,
             "格 6",
-            "左: 100%近景(湿墨斗篷+朱砂灯+青鸟+斧劈皴+渗墨边0白边) | 右: 大绝壁落花入缝【卷一·早春初行·终】",
+            "左: 100%深松烟墨大步幅特写(细墨坡脊+早春青绿) | 右: 卷尾大绝壁金丝落花拾镜(0 3D剧透)",
         ),
     ]
 

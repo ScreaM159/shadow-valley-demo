@@ -59,6 +59,17 @@ func _run_all() -> void:
 	# =========================================================================
 	game.jump_to_section(5)
 	await _wait_physics(8)
+	for _pw in range(90):
+		if game._thy3d_preload_ready:
+			break
+		await process_frame
+	var async_preload_dormant_ready_ok := (
+		game._thy3d_preload_requested
+		and game._thy3d_preload_ready
+		and (game.taohuayuan_3d_world != null)
+		and (not game.taohuayuan_3d_world.visible)
+		and (game.taohuayuan_3d_world.ui_layer != null and not game.taohuayuan_3d_world.ui_layer.visible)
+	)
 
 	# Assert zero `[Tab]` spoiler BEFORE picking up `观山古镜`!
 	game._update_contextual_prompt()
@@ -68,9 +79,10 @@ func _run_all() -> void:
 		and (not ("Tab" in game.world_prompt_label.text))
 	)
 
-	# Step traveler right before the mossy rock mirror (`X = 10142`), trigger Spirit Bird phasing into the golden cliff fissure,
+	# Step traveler right before the mossy rock mirror (`get_mirror_world_pos()`), trigger Spirit Bird phasing into the golden cliff fissure,
 	# and pick up `观山古镜` so the gleaming bronze-jade mirror floats gently while `「[Tab] · 观山」` breathes into view!
-	game.traveler.global_position = Vector2(10140.0, 535.0)
+	var mirror_pos := game.get_mirror_world_pos()
+	game.traveler.global_position = Vector2(mirror_pos.x - 10.0, mirror_pos.y)
 	for _s in range(6):
 		game.traveler.velocity = Vector2(0.0, 100.0)
 		game.traveler.move_and_slide()
@@ -92,7 +104,7 @@ func _run_all() -> void:
 
 	game.manual_camera_override = true
 	game.cam_2d.zoom = Vector2.ONE
-	game.cam_2d.position = Vector2(10140.0, 360.0)
+	game.cam_2d.position = Vector2(mirror_pos.x - 10.0, 360.0)
 	game._update_sky_sun_shader()
 	await _wait_frames(4)
 	await _save_shot("raw_thy_p1_2d_cliff_mirror.png")
@@ -101,8 +113,11 @@ func _run_all() -> void:
 	# =========================================================================
 	# 2. PANEL 2: First `[Tab]` Smooth 0.8s Unfold (`u_flat_2d: 1.0 -> 0.0`) into `4.5m x 1.1m` Narrow Sky-Slit Rift
 	# =========================================================================
+	var t_unfold_0 := Time.get_ticks_usec()
 	var world3d := game.trigger_taohuayuan_3d_unfold(false)
-	var world3d_loaded_ok := (world3d != null) and game.in_3d_taohuayuan_mode
+	var first_tab_unfold_call_ms := float(Time.get_ticks_usec() - t_unfold_0) / 1000.0
+	var async_instant_unfold_ok := async_preload_dormant_ready_ok and (first_tab_unfold_call_ms < 25.0)
+	var world3d_loaded_ok := (world3d != null) and game.in_3d_taohuayuan_mode and async_instant_unfold_ok
 	await create_timer(0.24).timeout
 	var mid_unfold_val := world3d.flat_2d_amount if world3d != null else -1.0
 	var smooth_unfold_tween_ok := (mid_unfold_val > 0.12 and mid_unfold_val < 0.96)
@@ -192,7 +207,7 @@ func _run_all() -> void:
 	# Test `[5]` replay shortcut returning cleanly to `1-4` 2D Great Cliff!
 	world3d.request_replay_taohuayuan_2d.emit()
 	await _wait_frames(4)
-	var shortcut_5_replay_ok := (not game.in_3d_taohuayuan_mode) and (not game.has_mountain_mirror) and (game.traveler.global_position.x >= 10080.0)
+	var shortcut_5_replay_ok := (not game.in_3d_taohuayuan_mode) and (not game.has_mountain_mirror) and (game.traveler.global_position.x >= (game.get_mirror_world_pos().x - 120.0))
 
 	var results := {
 		"engine": "Godot " + Engine.get_version_info().get("string", "4.8"),
@@ -200,6 +215,8 @@ func _run_all() -> void:
 		"driver": RenderingServer.get_current_rendering_driver_name(),
 		"measured_3d_fps": snappedf(measured_3d_fps, 0.1),
 		"fps_3d_ge_60": measured_3d_fps >= 60.0,
+		"async_preload_dormant_ready_ok": async_preload_dormant_ready_ok,
+		"first_tab_unfold_call_ms": snappedf(first_tab_unfold_call_ms, 0.05),
 		"p1_pre_mirror_zero_tab_spoiler": pre_mirror_zero_tab_spoiler,
 		"p1_mirror_pickup_unlocks_tab": mirror_unlocked_tab_ok,
 		"p2_smooth_2d_to_3d_rift_unfold": world3d_loaded_ok and smooth_unfold_tween_ok and rift_ready_ok,
@@ -230,8 +247,7 @@ func _run_all() -> void:
 		and results["shortcut_5_replay_ok"]
 	)
 
-	if world3d != null:
-		world3d.queue_free()
 	game.queue_free()
+	await process_frame
 	await process_frame
 	quit(0 if all_passed else 2)

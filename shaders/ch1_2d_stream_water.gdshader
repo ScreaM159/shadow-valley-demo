@@ -43,8 +43,9 @@ void vertex() {
 
 void fragment() {
 	float depth_v = clamp(UV.y, 0.0, 1.0);
-	float edge_x = smoothstep(0.0, 0.04, UV.x) * smoothstep(1.0, 0.96, UV.x);
-	float top_fade = smoothstep(0.0, 0.12, depth_v);
+	float edge_x = smoothstep(0.0, 0.16, UV.x) * smoothstep(1.0, 0.84, UV.x);
+	float top_fade = smoothstep(0.0, 0.14, depth_v);
+	float bot_fade = smoothstep(1.0, 0.42, depth_v);
 
 	vec3 water_col = mix(u_shallow_col.rgb, u_deep_col.rgb, smoothstep(0.05, 0.85, depth_v));
 
@@ -71,6 +72,6 @@ void fragment() {
 	vec3 paper = texture(u_paper_tile, v_wpos / 360.0).rgb;
 	water_col += (paper - vec3(0.937, 0.922, 0.878)) * 0.20;
 
-	float alpha = mix(u_shallow_col.a, u_deep_col.a, smoothstep(0.08, 0.55, depth_v)) * top_fade * edge_x;
+	float alpha = mix(u_shallow_col.a, u_deep_col.a, smoothstep(0.08, 0.55, depth_v)) * top_fade * bot_fade * edge_x;
 	COLOR = vec4(clamp(water_col, 0.0, 1.0), clamp(alpha, 0.0, 1.0));
 }
