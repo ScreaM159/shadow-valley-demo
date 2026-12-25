@@ -6,7 +6,8 @@ shader_type canvas_item;
 uniform vec4 u_mist_color : source_color = vec4(0.937, 0.922, 0.882, 0.56);
 uniform float u_speed = 0.016;
 uniform float u_density : hint_range(0.0, 1.5) = 0.65;
-uniform float u_aspect = 6.0; // Width / Height ratio so cloud puffs stay round & billowy, NEVER stretched into horizontal scanlines!
+uniform float u_scale = 3.4;
+uniform float u_aspect = 6.0;
 uniform float u_edge_fade_x : hint_range(0.0, 0.45) = 0.14;
 
 float m_hash(vec2 p) {
@@ -36,13 +37,12 @@ float m_fbm(vec2 p) {
 }
 
 void fragment() {
-	// Isotropic cloud coordinates (zero horizontal scanline stretching!)
-	vec2 iso = vec2(UV.x * u_aspect, UV.y * 1.65);
+	float sc = max(u_scale, 0.25) / 3.4;
+	vec2 iso = vec2(UV.x * max(u_aspect, 0.1), UV.y * 1.65) * sc;
 	float n1 = m_fbm(iso * 1.45 + vec2(TIME * u_speed, 0.0));
 	float n2 = m_fbm(iso * 2.35 - vec2(TIME * u_speed * 0.55, 0.15) + vec2(5.2, 3.1));
 	float cloud = n1 * 0.64 + n2 * 0.36;
 
-	// Undulating cloud crest & base + smooth left/right horizontal feathering (0 rectangular cut edges!)
 	float crest_wave = (n1 - 0.5) * 0.24;
 	float v_fade = smoothstep(0.06, 0.46 + crest_wave, UV.y) * smoothstep(1.0, 0.54 - crest_wave * 0.5, UV.y);
 	float h_fade = 1.0;

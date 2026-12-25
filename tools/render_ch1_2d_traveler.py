@@ -1,25 +1,15 @@
 #!/usr/bin/env python3
 """
 Rebuild Authentic Hand-Painted Wet-Ink 2D Traveler Sprite Sheets (`tools/render_ch1_2d_traveler.py`)
-Replaces the 3D Blender plastic render with the original hand-painted Northern Song wet-ink concept art
-from `C:/Users/Administrator/Documents/shadow-valley/assets/ink/` (strictly READ-ONLY!):
-- `traveler_walk8_emptyhand.jpg` (8 hand-painted walk/idle frames, empty-handed)
-- `traveler_walk8_lantern.jpg` (8 hand-painted walk/idle frames, carrying glowing vermilion lantern)
-- `character_ref.jpg` (4 expressive wide-stride / leap cloak frames)
-
-Pipeline:
-1. Exterior Flood-Fill + Unpremultiply Color Decontamination -> 0.0 white fringe on Xuan paper & dark rock!
-2. Torso horizontal centroid alignment (`x_torso = 104 px`) + planted sole baseline (`y_foot = 233 px`) -> 0 jitter, 0 slip!
-3. Deepened pine-soot hood cavity & rich wet-ink robe core contrast so traveler stands out against pale mountain rock!
-4. Silky supersampled anti-aliased bamboo lantern staff + 100% rich warm glowing vermilion lantern!
-5. Packs 28 frames (`16 Walk + 8 Idle + 4 Wide-Stride Jump`) into `7x4` (`1792x1024`, `256x256`/cell) RGBA sheets:
-   - `res://assets/ch1_2d/traveler_2d_empty.png`
-   - `res://assets/ch1_2d/traveler_2d_lantern.png`
+Stage 1 GRIS Upgrade:
+1. Eliminates double-ghosted optical-flow phantom legs (strictly single-source premultiplied cubic remapping!).
+2. Upgrades 16-frame Walk cycle (`frames 0..15`) using genuine wide-stride hand-painted keyframes (`character_ref` + `traveler_walk8`)
+   with planted sole baseline (`y_foot = 466 px`, 0 hover!), bold leg stride (~205 px in 512px cell), and GRIS-style billowing cloak wave!
+3. Deep `#151D21` pine-soot silhouette contrast + softened pale-ink hem + 0.0 white fringe + rich glowing Cinnabar red lantern!
 """
 from __future__ import annotations
 
 from collections import deque
-import json
 import math
 import os
 
@@ -31,6 +21,7 @@ from scipy import ndimage
 INK_SRC_DIR = r"C:\Users\Administrator\Documents\shadow-valley\assets\ink"
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 OUT_DIR = os.path.join(PROJECT_ROOT, "assets", "ch1_2d")
+CELL_SZ = 512
 
 
 def detect_sorted_boxes(sheet_rgb: np.ndarray, row_div: int = 300) -> list[tuple[int, int, int, int]]:
@@ -51,7 +42,7 @@ def detect_sorted_boxes(sheet_rgb: np.ndarray, row_div: int = 300) -> list[tuple
 def extract_clean_handpainted_frame(crop_rgb: np.ndarray, has_lantern: bool) -> np.ndarray:
     """
     Zero-fringe Exterior Flood-Fill + Interior Aperture Flood + Unpremultiply Color Decontamination
-    + Pine-Soot Ink Core Contrast Enhancement (preserving 100% glowing warm vermilion lantern!).
+    + Deep `#151D21` Pine-Soot Ink Silhouette Enhancement (preserving 100% glowing warm vermilion lantern!).
     """
     rgb = crop_rgb.astype(np.float32).copy()
     h, w, _ = rgb.shape
@@ -61,7 +52,6 @@ def extract_clean_handpainted_frame(crop_rgb: np.ndarray, has_lantern: bool) -> 
     sat = max_c - min_c
     lum = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
 
-    # Candidate white background pixels (protects warm orange-red lantern halo where R - B > 10!)
     can_flood = (lum >= 244.0) & (sat <= 10.0) & ((rgb[:, :, 0] - rgb[:, :, 2]) <= 11.0)
 
     bg_mask = np.zeros((h, w), dtype=bool)
@@ -95,12 +85,16 @@ def extract_clean_handpainted_frame(crop_rgb: np.ndarray, has_lantern: bool) -> 
                     bg_mask[ny, nx] = True
                     q.append((ny, nx))
 
-    # Punch enclosed pure-white gaps (between legs, between arm/staff/cord and cloak!)
+    # Only punch genuine large structural apertures (triangle under lantern cord `x > 0.48*w` or gap between legs `y > 0.72*h`),
+    # NEVER punching artistic pale dry-brush highlights inside the hood, chest, or cloak folds!
     unvisited = can_flood & (~bg_mask)
-    num_cc, cc_lbl, cc_stats, _ = cv2.connectedComponentsWithStats(unvisited.astype(np.uint8), connectivity=8)
-    pure_white = (min_c >= 250.0) & (sat <= 5.0)
+    num_cc, cc_lbl, cc_stats, cc_cent = cv2.connectedComponentsWithStats(unvisited.astype(np.uint8), connectivity=8)
+    pure_white = (min_c >= 251.0) & (sat <= 5.0)
     for cid in range(1, num_cc):
-        if cc_stats[cid, cv2.CC_STAT_AREA] >= 5:
+        area = cc_stats[cid, cv2.CC_STAT_AREA]
+        cx_c, cy_c = cc_cent[cid]
+        is_leg_or_staff_aperture = (cy_c > h * 0.74 and area >= 35) or (cx_c > w * 0.48 and area >= 80)
+        if is_leg_or_staff_aperture:
             pocket = cc_lbl == cid
             if np.any(pure_white & pocket):
                 bg_mask |= pocket
@@ -124,16 +118,12 @@ def extract_clean_handpainted_frame(crop_rgb: np.ndarray, has_lantern: bool) -> 
     interior_ramp = np.clip((dist_to_bg - 2.2) / 1.75, 0.0, 1.0)
     alpha = np.where(fg, np.maximum(edge_alpha * 0.88, interior_ramp), 0.0)
 
-    # Convert pale peach paper-glow around red lantern into smooth zero-ring warm vermilion candle aura!
-    # `can_flood` stops at `R - B > 11.0`, so setting `is_red_zone` to `R - B > 7.0` and starting `glow_a` at `R - B = 11.5`
-    # guarantees `alpha == 0.0` at the outer boundary and 100% pure vermilion RGB with ZERO pale ring!
     red_excess = rgb[:, :, 0] - rgb[:, :, 2]
     is_red_zone = red_excess > 7.0
     is_pale_warm_glow = has_lantern & is_red_zone & (lum > 172.0) & (rgb[:, :, 1] > 118.0)
-    glow_a = (np.clip((red_excess - 11.5) / 76.0, 0.0, 1.0) ** 1.35) * 0.76
+    glow_a = (np.clip((red_excess - 11.5) / 72.0, 0.0, 1.0) ** 1.28) * 0.82
     alpha = np.where(is_pale_warm_glow & fg, glow_a, alpha)
 
-    # Unpremultiply / Color Decontamination on silhouette boundary
     bg_vec = np.array([254.5, 254.5, 254.5], dtype=np.float32)[None, None, :]
     safe_a = np.maximum(alpha[:, :, None], 0.12)
     unpremult = (rgb - (1.0 - alpha[:, :, None]) * bg_vec) / safe_a
@@ -143,7 +133,7 @@ def extract_clean_handpainted_frame(crop_rgb: np.ndarray, has_lantern: bool) -> 
         unpremult * (1.0 - 0.55 * edge_w) + ref_rgb * (0.55 * edge_w),
         rgb,
     )
-    max_allowed = np.maximum(ref_rgb + 8.0, rgb * 0.80)
+    max_allowed = np.maximum(ref_rgb + 6.0, rgb * 0.76)
     clean_rgb = np.where(
         (dist_to_bg[:, :, None] < 2.3) & (~is_red_zone[:, :, None]),
         np.minimum(clean_rgb, max_allowed),
@@ -151,33 +141,45 @@ def extract_clean_handpainted_frame(crop_rgb: np.ndarray, has_lantern: bool) -> 
     )
     clean_rgb = np.where(
         (is_pale_warm_glow & fg)[:, :, None],
-        np.array([242.0, 90.0, 44.0], dtype=np.float32)[None, None, :],
+        np.array([245.0, 92.0, 44.0], dtype=np.float32)[None, None, :],
         clean_rgb,
     )
 
-    # Deepen Pine-Soot Ink Core & Hood Cavity Contrast (exclusively on non-red ink pixels!)
-    # Aligned to cool cyan-sage pine-soot ink (`#1D2427`, matching weeping willow & bamboo, 0 purple-grey cast!)
+    # Rich, bold GRIS x Song deep pine-soot `#151D21` (RGB 21, 29, 33) silhouette calibration
+    # True Cinnabar lantern requires strong vermilion R-G > 24 & R-B > 40 in front zone (`x > 0.48*w`),
+    # so warm sepia dry-brush strokes on the hood/cloak convert cleanly into deep pine-soot ink (ZERO tan blotches!)
     c_lum = 0.299 * clean_rgb[:, :, 0] + 0.587 * clean_rgb[:, :, 1] + 0.114 * clean_rgb[:, :, 2]
-    not_lantern = ~((clean_rgb[:, :, 0] - clean_rgb[:, :, 2]) > 12.0)
+    xx_grid = np.arange(w, dtype=np.float32)[None, :]
+    is_true_lantern = (
+        bool(has_lantern)
+        & (xx_grid >= w * 0.48)
+        & ((clean_rgb[:, :, 0] - clean_rgb[:, :, 1]) > 24.0)
+        & ((clean_rgb[:, :, 0] - clean_rgb[:, :, 2]) > 38.0)
+    )
+    not_lantern = ~is_true_lantern
     norm_l = np.clip(c_lum / 255.0, 0.0, 1.0)
-    deep_l = (norm_l ** 1.24) * 234.0
-    cool_ink = np.stack([deep_l * 0.90, deep_l * 1.00, np.minimum(255.0, deep_l * 1.03 + 2.0)], axis=2)
-    clean_rgb = np.where(not_lantern[:, :, None], cool_ink, np.clip(clean_rgb * np.array([1.04, 0.98, 0.94]), 0.0, 255.0))
+    # Compress blotchy mid-greys into deep pine-soot `[21..96]` while keeping delicate wet-ink fold sheen!
+    deep_l = 19.0 + (norm_l ** 1.65) * 86.0
+    cool_ink = np.stack([deep_l * 0.78, deep_l * 0.98, np.minimum(255.0, deep_l * 1.07 + 3.0)], axis=2)
+    clean_rgb = np.where(
+        not_lantern[:, :, None],
+        cool_ink,
+        np.clip(clean_rgb * np.array([1.06, 0.98, 0.92]), 0.0, 255.0),
+    )
 
-    # Converge outer 3.4px silhouette band (`dist_to_bg < 3.4` or `alpha < 0.90`) toward deep pine-soot `#1E2528` (RGB 30, 37, 40) -> 0.0 white JPEG halo!
-    dist_band = np.clip((3.4 - dist_to_bg) / 2.6, 0.0, 1.0)[:, :, None]
+    # Outer 3.5px silhouette band converges cleanly to `#151D21` (21, 29, 33) -> 0.0 white fringe!
+    dist_band = np.clip((3.5 - dist_to_bg) / 2.6, 0.0, 1.0)[:, :, None]
     alpha_band = np.clip((0.90 - alpha) / 0.72, 0.0, 1.0)[:, :, None]
     edge_band = np.maximum(dist_band, alpha_band)
-    pine_edge_col = np.array([30.0, 37.0, 40.0], dtype=np.float32)[None, None, :]
+    pine_edge_col = np.array([21.0, 29.0, 33.0], dtype=np.float32)[None, None, :]
     clean_rgb = np.where(
         not_lantern[:, :, None] & (alpha[:, :, None] > 0.005),
-        np.minimum(clean_rgb, clean_rgb * (1.0 - edge_band * 0.85) + pine_edge_col * (edge_band * 0.85)),
+        np.minimum(clean_rgb, clean_rgb * (1.0 - edge_band * 0.88) + pine_edge_col * (edge_band * 0.88)),
         clean_rgb,
     )
 
-    # 1.1px raw-Xuan soft edge feather on outer ink boundary
-    blur_a = cv2.GaussianBlur(alpha, (3, 3), 0.70)
-    alpha = np.where(is_red_zone, alpha, alpha * 0.74 + blur_a * 0.26)
+    blur_a = cv2.GaussianBlur(alpha, (3, 3), 0.68)
+    alpha = np.where(is_red_zone, alpha, alpha * 0.76 + blur_a * 0.24)
 
     out = np.zeros((h, w, 4), dtype=np.uint8)
     out[:, :, :3] = np.clip(np.round(clean_rgb), 0, 255).astype(np.uint8)
@@ -188,76 +190,78 @@ def extract_clean_handpainted_frame(crop_rgb: np.ndarray, has_lantern: bool) -> 
 
 def strip_lantern_for_empty_stride(rgba_with_lantern: np.ndarray) -> np.ndarray:
     """
-    Cleanly remove the bamboo rod + hanging red lantern on the right of a `character_ref.jpg`
-    wide-stride frame so `traveler_2d_empty.png` gets the exact same expressive jump/stride poses!
+    Cleanly remove the protruding bamboo rod + hanging red lantern (`y < 0.72*h`) on the right of a `character_ref.jpg`
+    wide-stride frame with ZERO leftover vertical pixels (`||`) and 100% intact front striding boot!
     """
     out = rgba_with_lantern.copy()
     h, w, _ = out.shape
-    # Body cloak ends before ~58% width in `character_ref` crops (body is ~130px wide, rod+lantern extend to ~235px)
+    y_upper_end = int(h * 0.72)
     r, b, a = out[:, :, 0].astype(int), out[:, :, 2].astype(int), out[:, :, 3]
-    # Locate red lantern strictly on the front/right 38% of the crop (`x >= 0.60*w` and strong vermilion `r - b > 60`)
-    red_xs = np.where((a > 60) & ((r - b) > 60) & (r > 150))[1]
-    red_xs = red_xs[red_xs >= int(w * 0.60)]
-    if len(red_xs) > 0:
-        lan_min_x = int(red_xs.min())
-        out[:, max(int(w * 0.62), lan_min_x - 8) :, :] = 0
-        for cx in range(int(w * 0.54), max(int(w * 0.62), lan_min_x - 8)):
-            col_fg = out[:, cx, 3] > 25
-            num_r, r_lbl, r_stats, _ = cv2.connectedComponentsWithStats(col_fg[:, None].astype(np.uint8))
-            for rid in range(1, num_r):
-                run_h = r_stats[rid, cv2.CC_STAT_HEIGHT]
-                run_y = r_stats[rid, cv2.CC_STAT_TOP]
-                if run_h <= 15 and int(h * 0.25) <= run_y <= int(h * 0.62):
-                    out[r_lbl[:, 0] == rid, cx, :] = 0
+    red_xs = np.where((a[:y_upper_end, :] > 40) & ((r[:y_upper_end, :] - b[:y_upper_end, :]) > 35) & (r[:y_upper_end, :] > 120))[1]
+    red_xs = red_xs[red_xs >= int(w * 0.55)]
+    cut_right = int(red_xs.min()) - 6 if len(red_xs) > 0 else int(w * 0.64)
+    out[:y_upper_end, max(int(w * 0.57), cut_right) :, :] = 0
+
+    # In the wrist-to-rod zone (`x >= 0.50*w`, `y in 0.18*h..0.66*h`), erase any thin horizontal rod columns (`height <= 28px`)
+    y0_rod, y1_rod = int(h * 0.18), int(h * 0.66)
+    x_rod_start = int(w * 0.50)
+    for cx in range(x_rod_start, w):
+        col_slice = out[y0_rod:y1_rod, cx, 3] > 10
+        if not np.any(col_slice):
+            continue
+        num_r, r_lbl, r_stats, _ = cv2.connectedComponentsWithStats(col_slice[:, None].astype(np.uint8))
+        for rid in range(1, num_r):
+            if r_stats[rid, cv2.CC_STAT_HEIGHT] <= 28:
+                mask_col = r_lbl[:, 0] == rid
+                out[y0_rod:y1_rod, cx, :][mask_col] = 0
+
+    # Softly round off the wrist cuff where the rod was detached (`x in x_rod_start-4 .. x_rod_start+4`)
+    cuff_slice = out[y0_rod:y1_rod, max(0, x_rod_start - 4) : min(w, x_rod_start + 5), 3].astype(np.float32)
+    if cuff_slice.size > 0:
+        out[y0_rod:y1_rod, max(0, x_rod_start - 4) : min(w, x_rod_start + 5), 3] = np.clip(
+            cv2.GaussianBlur(cuff_slice, (5, 5), 1.0), 0, 255
+        ).astype(np.uint8)
+
+    # Purge any disconnected floating fragments left after rod removal (keep only main body connected component!)
+    fg_bin = (out[:, :, 3] > 8).astype(np.uint8)
+    num_c, lbl_c, stats_c, _ = cv2.connectedComponentsWithStats(fg_bin, connectivity=8)
+    if num_c > 1:
+        main_cid = 1 + int(np.argmax(stats_c[1:, cv2.CC_STAT_AREA]))
+        out[lbl_c != main_cid] = 0
     return out
 
 
-CELL_SZ = 512
-
-
 def sharpen_512_brushwork(cell_arr: np.ndarray) -> np.ndarray:
-    """
-    Edge-preserving Northern Song ink brushwork sharpener at 512x512 resolution:
-    Crisps fine cloak folds, hood contours, and bamboo lantern staff in Premultiplied space
-    while re-clamping outer feathered pixels (`alpha < 215`) to `#1E2528` so ZERO white halo can ever form!
-    """
     f = cell_arr.astype(np.float32)
     a = f[:, :, 3:4] / 255.0
     rgb = f[:, :, :3]
     is_red = (rgb[:, :, 0] - rgb[:, :, 2]) > 16.0
 
-    # Sharpen interior RGB luminance (`a > 0.72`) via subtle unsharp mask so 512px brush lines match willow/bamboo crispness
     blur_rgb = cv2.GaussianBlur(rgb, (0, 0), 1.05)
-    detail = (rgb - blur_rgb) * 0.58
+    detail = (rgb - blur_rgb) * 0.52
     interior_w = np.clip((a - 0.55) / 0.35, 0.0, 1.0)
     rgb_sharp = np.clip(rgb + detail * interior_w, 0.0, 255.0)
 
-    # Enforce dark pine-soot `#1E2528` (`30, 37, 40`) on outer feathered alpha band (`a < 0.85`)
-    outer_w = np.clip((0.85 - a) / 0.65, 0.0, 1.0) * (~is_red[:, :, None]).astype(np.float32)
-    pine_rim = np.array([30.0, 37.0, 40.0], dtype=np.float32)[None, None, :]
-    rgb_final = rgb_sharp * (1.0 - outer_w * 0.75) + pine_rim * (outer_w * 0.75)
+    outer_w = np.clip((0.86 - a) / 0.66, 0.0, 1.0) * (~is_red[:, :, None]).astype(np.float32)
+    pine_rim = np.array([21.0, 29.0, 33.0], dtype=np.float32)[None, None, :]
+    rgb_final = rgb_sharp * (1.0 - outer_w * 0.80) + pine_rim * (outer_w * 0.80)
 
     out = cell_arr.copy()
     out[:, :, :3] = np.clip(np.round(rgb_final), 0, 255).astype(np.uint8)
     return out
 
 
-def align_into_256_cell(
+def align_into_512_cell(
     rgba: np.ndarray,
     target_char_h: int = 396,
     foot_baseline_y: int = 466,
     torso_center_x: int = 208,
     lift_px: int = 0,
 ) -> tuple[np.ndarray, tuple[float, float]]:
-    """
-    Scale character cleanly to `target_char_h = 396` inside a `512x512` high-definition cell (`2x` linear = `4x` pixels!),
-    plant lowest sole pixel on exact `foot_baseline_y - lift_px`, and align torso centroid to `torso_center_x`!
-    Returns `(cell_512x512, shoulder_perch_px_in_256_equiv)`.
-    """
     a = rgba[:, :, 3]
     r, b = rgba[:, :, 0].astype(int), rgba[:, :, 2].astype(int)
     body_mask = (a > 100) & ((r - b) < 25)
-    bys, bxs = np.where(body_mask)
+    bys, _ = np.where(body_mask)
     if len(bys) == 0:
         return np.zeros((CELL_SZ, CELL_SZ, 4), dtype=np.uint8), (96.0, 88.0)
 
@@ -273,14 +277,15 @@ def align_into_256_cell(
     sa = sc_arr[:, :, 3]
     sr, sb = sc_arr[:, :, 0].astype(int), sc_arr[:, :, 2].astype(int)
     s_body = (sa > 100) & ((sr - sb) < 25)
-    sbys, sbxs = np.where(s_body)
+    sbys, _ = np.where(s_body)
     sy_top, sy_bot = int(sbys.min()), int(sbys.max())
 
-    t_y0 = sy_top + int((sy_bot - sy_top) * 0.22)
-    t_y1 = sy_top + int((sy_bot - sy_top) * 0.65)
+    # Align upper hood/shoulder centroid (`12%..48%` height) so trailing cloak never shifts torso center!
+    t_y0 = sy_top + int((sy_bot - sy_top) * 0.12)
+    t_y1 = sy_top + int((sy_bot - sy_top) * 0.48)
     torso_band = s_body[t_y0:t_y1, :]
     _, tb_xs = np.where(torso_band)
-    torso_cx = float(np.percentile(tb_xs, 46)) if len(tb_xs) > 0 else nw * 0.35
+    torso_cx = float(np.percentile(tb_xs, 52)) if len(tb_xs) > 0 else nw * 0.35
 
     paste_x = int(round(torso_center_x - torso_cx))
     paste_y = int(round((foot_baseline_y - lift_px) - sy_bot))
@@ -296,35 +301,86 @@ def align_into_256_cell(
     return cell_arr, (sh_x * 0.5, float(sh_y) * 0.5)
 
 
-def morph_blend_cells(c0: np.ndarray, c1: np.ndarray, t: float = 0.5) -> np.ndarray:
-    """Create a smooth intermediate walk frame via optical-flow / alpha-guided motion interpolation."""
-    g0 = cv2.cvtColor(c0[:, :, :3], cv2.COLOR_RGB2GRAY)
-    g1 = cv2.cvtColor(c1[:, :, :3], cv2.COLOR_RGB2GRAY)
-    flow01 = cv2.calcOpticalFlowFarneback(g0, g1, None, 0.5, 3, 19, 3, 5, 1.2, 0)
-    flow10 = cv2.calcOpticalFlowFarneback(g1, g0, None, 0.5, 3, 19, 3, 5, 1.2, 0)
-    h, w, _ = c0.shape
+def premul_remap(cell: np.ndarray, map_x: np.ndarray, map_y: np.ndarray) -> np.ndarray:
+    """Single-source premultiplied-alpha cubic remap -> 100% razor-sharp limbs, ZERO double-ghosting, ZERO dark halo!"""
+    f = cell.astype(np.float32)
+    a = f[:, :, 3:4] / 255.0
+    pm = np.concatenate([f[:, :, :3] * a, a], axis=2)
+    warped_pm = cv2.remap(pm, map_x, map_y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0))
+    wa = np.clip(warped_pm[:, :, 3:4], 0.0, 1.0)
+    wrgb = np.clip(warped_pm[:, :, :3] / np.maximum(wa, 1e-4), 0.0, 255.0)
+    out = np.zeros_like(cell)
+    out[:, :, :3] = np.round(wrgb).astype(np.uint8)
+    out[:, :, 3] = np.round(wa[:, :, 0] * 255.0).astype(np.uint8)
+    out[out[:, :, 3] < 4] = 0
+    return sharpen_512_brushwork(out)
+
+
+def sculpt_gris_gait_frame(
+    base_cell: np.ndarray,
+    cycle_phase_rad: float,
+    cloak_trail_px: float,
+    stride_expand: float,
+    bob_y_px: float,
+    foot_baseline_y: int = 466,
+) -> np.ndarray:
+    """
+    Apply GRIS-style flowing rear-cloak wave + crisp lower-leg stride expansion around `x_pivot = 208`
+    while keeping the bamboo lantern staff & hood crisp and locking planted soles to `foot_baseline_y`!
+    """
+    h, w, _ = base_cell.shape
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    w0 = cv2.remap(c0.astype(np.float32), xx - flow01[:, :, 0] * t, yy - flow01[:, :, 1] * t, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
-    w1 = cv2.remap(c1.astype(np.float32), xx - flow10[:, :, 0] * (1.0 - t), yy - flow10[:, :, 1] * (1.0 - t), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
-    blended = w0 * (1.0 - t) + w1 * t
-    return np.clip(np.round(blended), 0, 255).astype(np.uint8)
+
+    # Protect front hand, bamboo rod & hanging red lantern (`x > 258`) from cloak/leg warp!
+    rear_cloak_mask = (
+        np.clip((228.0 - xx) / 72.0, 0.0, 1.0)
+        * np.clip((yy - 145.0) / 165.0, 0.0, 1.0)
+        * np.clip((432.0 - yy) / 38.0, 0.0, 1.0)
+    )
+    # Traveling silk wave down the trailing cloak hem (backward = negative X)
+    cloak_wave = (
+        cloak_trail_px * (0.68 + 0.32 * np.sin(cycle_phase_rad * 2.0 - (yy - 160.0) * 0.024))
+    ) * rear_cloak_mask
+
+    # Crisp lower-body horizontal stride stretch (`y in 295..468`, smoothly zeroed above waist and past lantern `x > 335`)
+    leg_zone_y = np.clip((yy - 295.0) / 95.0, 0.0, 1.0)
+    lantern_guard_x = 1.0 - np.clip((xx - 315.0) / 32.0, 0.0, 1.0)
+    dx_stride = (xx - 208.0) * stride_expand * leg_zone_y * lantern_guard_x
+
+    # Inverse mapping: to push cloak left (`-cloak_wave`) and expand stride (`+dx_stride`), sample from `xx + cloak_wave - dx_stride`
+    map_x = xx + cloak_wave - dx_stride / max(1.0 + stride_expand, 0.35)
+    # Subtle upper-body gait bob while keeping lowest foot row stable
+    upper_bob_w = np.clip((445.0 - yy) / 120.0, 0.0, 1.0)
+    map_y = yy - bob_y_px * upper_bob_w
+
+    warped = premul_remap(base_cell, map_x.astype(np.float32), map_y.astype(np.float32))
+
+    # Re-plant lowest body/boot pixel cleanly onto `foot_baseline_y` so planted feet NEVER float or sink!
+    r_c, b_c, a_c = warped[:, :, 0].astype(int), warped[:, :, 2].astype(int), warped[:, :, 3]
+    ys_b = np.where((a_c > 100) & ((r_c - b_c) < 25))[0]
+    if len(ys_b) > 0:
+        dy_fix = foot_baseline_y - int(ys_b.max())
+        if dy_fix != 0 and abs(dy_fix) <= 18:
+            shifted = np.zeros_like(warped)
+            if dy_fix > 0:
+                shifted[dy_fix:, :, :] = warped[: h - dy_fix, :, :]
+            else:
+                shifted[: h + dy_fix, :, :] = warped[-dy_fix:, :, :]
+            warped = shifted
+    return warped
 
 
 def breathing_idle_variant(base_cell: np.ndarray, phase_rad: float) -> np.ndarray:
-    """Subtle organic cloak-hem breeze & breathing life for the 8 Idle frames (pinned feet at y=466 in 512x512!)."""
     h, w, _ = base_cell.shape
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    hem_weight = np.clip((yy - 180.0) / 220.0, 0.0, 1.0) * np.clip((436.0 - yy) / 48.0, 0.0, 1.0)
-    breath_y = math.sin(phase_rad) * 1.7 * np.clip((430.0 - yy) / 280.0, 0.0, 1.0)
-    breeze_x = np.sin(phase_rad + yy * 0.015) * 2.9 * hem_weight
-    warped = cv2.remap(
-        base_cell.astype(np.float32),
-        xx - breeze_x,
-        yy + breath_y,
-        cv2.INTER_LINEAR,
-        borderMode=cv2.BORDER_CONSTANT,
+    hem_weight = (
+        np.clip((238.0 - xx) / 85.0, 0.25, 1.0)
+        * np.clip((yy - 175.0) / 210.0, 0.0, 1.0)
+        * np.clip((436.0 - yy) / 48.0, 0.0, 1.0)
     )
-    return np.clip(np.round(warped), 0, 255).astype(np.uint8)
+    breath_y = math.sin(phase_rad) * 1.8 * np.clip((430.0 - yy) / 280.0, 0.0, 1.0)
+    breeze_x = np.sin(phase_rad + yy * 0.016) * 4.2 * hem_weight
+    return premul_remap(base_cell, (xx - breeze_x).astype(np.float32), (yy + breath_y).astype(np.float32))
 
 
 def build_sheet(is_lantern: bool) -> dict:
@@ -349,47 +405,75 @@ def build_sheet(is_lantern: bool) -> dict:
     for x0, y0, x1, y1 in boxes8:
         crop = walk8_rgb[max(0, y0 - pad) : min(h8, y1 + pad), max(0, x0 - pad) : min(w8, x1 + pad)]
         clean = extract_clean_handpainted_frame(crop, has_lantern=is_lantern)
-        cell, sh_pt = align_into_256_cell(clean, target_char_h=396, foot_baseline_y=466, torso_center_x=208)
+        cell, sh_pt = align_into_512_cell(clean, target_char_h=396, foot_baseline_y=466, torso_center_x=208)
         walk8_cells.append(cell)
         shoulders.append(sh_pt)
 
     hr, wr, _ = ref4_rgb.shape
-    ref4_cells = []
+    ref4_grounded = []
+    ref4_airborne = []
     for idx_r, (x0, y0, x1, y1) in enumerate(boxes4):
         crop = ref4_rgb[max(0, y0 - pad) : min(hr, y1 + pad), max(0, x0 - pad) : min(wr, x1 + pad)]
         clean = extract_clean_handpainted_frame(crop, has_lantern=True)
         if not is_lantern:
             clean = strip_lantern_for_empty_stride(clean)
-        lift = [0, 8, 16, 6][idx_r]
-        cell, _ = align_into_256_cell(clean, target_char_h=396, foot_baseline_y=466, torso_center_x=208, lift_px=lift)
-        ref4_cells.append(cell)
+        g_cell, _ = align_into_512_cell(clean, target_char_h=396, foot_baseline_y=466, torso_center_x=208, lift_px=0)
+        a_cell, _ = align_into_512_cell(
+            clean, target_char_h=396, foot_baseline_y=466, torso_center_x=208, lift_px=[0, 8, 16, 6][idx_r]
+        )
+        ref4_grounded.append(g_cell)
+        ref4_airborne.append(a_cell)
 
-    # Assemble 28 frames:
-    # 0..15: 16-frame smooth Walk cycle (8 key hand-painted walk frames + 8 optical-flow intermediates!)
+    # 16-Frame Crisp GRIS-Style Wide-Stride Walk Cycle (`frames 0..15`, ZERO optical-flow double-foot ghosting!):
+    # Half-cycle A (frames 0..7): Wide Contact A (`ref4[1]`) -> Down/Recoil (`walk8[3]`) -> Lifted-Knee Pass (`ref4[2]`) -> High Reach (`walk8[3]`/reach)
+    # Half-cycle B (frames 8..15): Wide Contact B (`ref4[3]`) -> Down/Recoil (`walk8[7]`) -> Lifted-Knee Pass (`ref4[2]`) -> High Reach (`walk8[6]`/reach)
+    gait_recipe = [
+        # (source_cell, cloak_trail_px, stride_expand, bob_y_px)
+        (ref4_grounded[1], 18.0, 0.08,  1.5),  # F00: Full wide-stride Contact A (heel strike!)
+        (ref4_grounded[1], 22.0, -0.06, 3.5),  # F01: Weight absorption / Down A
+        (walk8_cells[3],   24.0, 0.34,  4.0),  # F02: Mid-stance push A
+        (walk8_cells[3],   20.0, 0.16,  1.5),  # F03: Pre-pass transition A
+        (ref4_grounded[2], 16.0, 0.02, -2.5),  # F04: Lifted-knee Passing A (high point!)
+        (ref4_grounded[2], 19.0, 0.18, -3.0),  # F05: Swing-through A
+        (walk8_cells[7],   21.0, 0.36, -1.0),  # F06: Forward leg reach A
+        (ref4_grounded[3], 17.0, -0.08, 0.5),  # F07: Pre-contact extension -> B
+        (ref4_grounded[3], 16.0, 0.08,  1.5),  # F08: Full wide-stride Contact B (opposite heel strike!)
+        (ref4_grounded[3], 21.0, -0.06, 3.5),  # F09: Weight absorption / Down B
+        (walk8_cells[7],   24.0, 0.38,  4.0),  # F10: Mid-stance push B
+        (walk8_cells[6],   20.0, 0.22,  1.5),  # F11: Pre-pass transition B
+        (ref4_grounded[2], 17.0, 0.05, -2.5),  # F12: Lifted-knee Passing B (high point!)
+        (ref4_grounded[2], 20.0, 0.20, -3.0),  # F13: Swing-through B
+        (walk8_cells[3],   22.0, 0.38, -1.0),  # F14: Forward leg reach B
+        (ref4_grounded[1], 17.0, -0.08, 0.5),  # F15: Pre-contact extension -> A
+    ]
+
     frames_28: list[np.ndarray] = []
-    for k in range(8):
-        c_curr = walk8_cells[k]
-        c_next = walk8_cells[(k + 1) % 8]
-        frames_28.append(c_curr)
-        frames_28.append(morph_blend_cells(c_curr, c_next, 0.5))
+    for idx_f, (src_c, trail_px, s_exp, bob_y) in enumerate(gait_recipe):
+        ph = (idx_f / 16.0) * math.tau
+        frames_28.append(sculpt_gris_gait_frame(src_c, ph, trail_px, s_exp, bob_y, foot_baseline_y=466))
 
-    # 16..23: 8-frame living Idle cycle from standing frame 0
+    # 16..23: 8-frame living Idle cycle with gentle cloak breeze
     for k in range(8):
         frames_28.append(breathing_idle_variant(walk8_cells[0], (k / 8.0) * math.tau))
 
-    # 24..27: 4-frame Wide-Stride Leap / Jump from `character_ref.jpg`!
+    # 24..27: 4-frame Airborne Leap / Cloak Sweep
     for k in range(4):
-        frames_28.append(ref4_cells[k])
+        frames_28.append(ref4_airborne[k])
 
     cols, rows = 7, 4
     sheet = np.zeros((rows * CELL_SZ, cols * CELL_SZ, 4), dtype=np.uint8)
     foot_ys = []
+    boot_spans = []
     for idx, cell in enumerate(frames_28):
         if idx < 24:
             r_c, b_c, a_c = cell[:, :, 0].astype(int), cell[:, :, 2].astype(int), cell[:, :, 3]
             ys_b = np.where((a_c > 100) & ((r_c - b_c) < 25))[0]
             if len(ys_b):
                 foot_ys.append(int(ys_b.max()))
+        if idx < 16:
+            _, bxs = np.where(cell[430:468, :, 3] > 100)
+            if len(bxs):
+                boot_spans.append(int(bxs.max() - bxs.min()))
         gx = (idx % cols) * CELL_SZ
         gy = (idx // cols) * CELL_SZ
         sheet[gy : gy + CELL_SZ, gx : gx + CELL_SZ] = cell
@@ -403,13 +487,15 @@ def build_sheet(is_lantern: bool) -> dict:
         "foot_y_min": min(foot_ys),
         "foot_y_max": max(foot_ys),
         "foot_y_median": int(np.median(foot_ys)),
+        "walk_boot_span_min": min(boot_spans),
+        "walk_boot_span_max": max(boot_spans),
         "shoulder_px_in_256": [round(avg_sh_x, 1), round(avg_sh_y, 1)],
     }
 
 
 def main() -> None:
     os.makedirs(OUT_DIR, exist_ok=True)
-    print("Building hand-painted wet-ink 2D traveler sheets from original concept art...")
+    print("Building Stage-1 GRIS wide-stride wet-ink 2D traveler sheets...")
     stats_empty = build_sheet(False)
     stats_lantern = build_sheet(True)
     print("Empty hand-painted sheet:", stats_empty)
@@ -417,21 +503,21 @@ def main() -> None:
 
     e_im = Image.open(os.path.join(OUT_DIR, "traveler_2d_empty.png")).convert("RGBA")
     l_im = Image.open(os.path.join(OUT_DIR, "traveler_2d_lantern.png")).convert("RGBA")
-    prev = Image.new("RGBA", (CELL_SZ * 6, CELL_SZ * 2), (239, 235, 224, 255))
+    prev = Image.new("RGBA", (CELL_SZ * 8, CELL_SZ * 2), (239, 235, 224, 255))
     pdraw = ImageDraw.Draw(prev)
-    for col_i, f_idx in enumerate([0, 2, 6, 10, 16, 25]):
-        if col_i >= 3:
+    for col_i, f_idx in enumerate([0, 2, 4, 6, 8, 12, 16, 25]):
+        if col_i >= 4:
             pdraw.rectangle([col_i * CELL_SZ, 0, (col_i + 1) * CELL_SZ - 1, CELL_SZ * 2 - 1], fill=(198, 204, 201, 255))
         sx = (f_idx % 7) * CELL_SZ
         sy = (f_idx // 7) * CELL_SZ
         prev.alpha_composite(e_im.crop((sx, sy, sx + CELL_SZ, sy + CELL_SZ)), (col_i * CELL_SZ, 0))
         prev.alpha_composite(l_im.crop((sx, sy, sx + CELL_SZ, sy + CELL_SZ)), (col_i * CELL_SZ, CELL_SZ))
     fy = stats_empty["foot_y_median"]
-    pdraw.line([(0, fy), (CELL_SZ * 6, fy)], fill=(186, 52, 34, 190), width=1)
-    pdraw.line([(0, CELL_SZ + fy), (CELL_SZ * 6, CELL_SZ + fy)], fill=(186, 52, 34, 190), width=1)
+    pdraw.line([(0, fy), (CELL_SZ * 8, fy)], fill=(186, 52, 34, 190), width=1)
+    pdraw.line([(0, CELL_SZ + fy), (CELL_SZ * 8, CELL_SZ + fy)], fill=(186, 52, 34, 190), width=1)
     diag_p = os.path.join(PROJECT_ROOT, "shots", "_diag_ch1_2d_traveler.jpg")
     prev.convert("RGB").save(diag_p, quality=92)
-    print(f"Saved 512x512/frame hand-painted traveler diagnostic strip to: {diag_p}")
+    print(f"Saved 512x512/frame GRIS wide-stride traveler diagnostic strip to: {diag_p}")
 
 
 if __name__ == "__main__":

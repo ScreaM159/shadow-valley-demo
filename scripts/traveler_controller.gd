@@ -9,6 +9,8 @@ const SPRINT_SPEED := 8.2
 const JUMP_VELOCITY := 5.4
 const GRAVITY := 14.5
 const TURN_SPEED := 11.0
+const COYOTE_TIME_SEC := 0.10
+const JUMP_BUFFER_SEC := 0.12
 
 var has_lantern: bool = false
 var has_spirit_bird: bool = false
@@ -32,6 +34,8 @@ var _current_anim: String = ""
 var _step_timer: float = 0.0
 var _bird_time: float = 0.0
 var _jump_latch: bool = false
+var _coyote_timer: float = 0.0
+var _jump_buffer_timer: float = 0.0
 var _ink_mat: ShaderMaterial
 
 func _ready() -> void:
@@ -216,6 +220,9 @@ func teleport_to(pos: Vector3, facing_yaw_deg: float = 0.0) -> void:
 	rotation.y = deg_to_rad(facing_yaw_deg)
 	last_safe_3d_pos = pos
 	_has_safe_pos = true
+	_coyote_timer = 0.0
+	_jump_buffer_timer = 0.0
+	reset_physics_interpolation()
 	_play_anim("Idle")
 	_update_lantern_shader_pos()
 
@@ -242,12 +249,24 @@ func _physics_process(delta: float) -> void:
 		_update_lantern_shader_pos()
 		return
 
-	var space_down := Input.is_key_pressed(KEY_SPACE)
-	if not is_on_floor():
+	var on_flr := is_on_floor()
+	if on_flr:
+		_coyote_timer = COYOTE_TIME_SEC
+	else:
+		_coyote_timer = maxf(0.0, _coyote_timer - delta)
 		velocity.y -= GRAVITY * delta
-	elif space_down and not _jump_latch:
-		velocity.y = JUMP_VELOCITY
+
+	var space_down := Input.is_key_pressed(KEY_SPACE)
+	if space_down and not _jump_latch:
+		_jump_buffer_timer = JUMP_BUFFER_SEC
+	else:
+		_jump_buffer_timer = maxf(0.0, _jump_buffer_timer - delta)
 	_jump_latch = space_down
+
+	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
+		velocity.y = JUMP_VELOCITY
+		_jump_buffer_timer = 0.0
+		_coyote_timer = 0.0
 
 	var input_vec := Vector2.ZERO
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
@@ -268,7 +287,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_dir.z * spd
 
 		var target_yaw := atan2(-move_dir.x, -move_dir.z)
-		rotation.y = lerp_angle(rotation.y, target_yaw, clamp(TURN_SPEED * delta, 0.0, 1.0))
+		rotation.y = lerp_angle(rotation.y, target_yaw, 1.0 - exp(-TURN_SPEED * delta))
 		_play_anim("Walk")
 
 		if is_on_floor():
@@ -294,6 +313,9 @@ func _physics_process(delta: float) -> void:
 	if _has_safe_pos and (global_position.y < last_safe_3d_pos.y - 9.5 or global_position.y < -8.0):
 		global_position = last_safe_3d_pos + Vector3(0.0, 0.25, 0.0)
 		velocity = Vector3.ZERO
+		_coyote_timer = 0.0
+		_jump_buffer_timer = 0.0
+		reset_physics_interpolation()
 		safety_flashback_triggered.emit()
 
 	_update_lantern_shader_pos()

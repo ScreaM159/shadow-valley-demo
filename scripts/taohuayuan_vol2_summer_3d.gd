@@ -78,12 +78,25 @@ func _ready() -> void:
 	enter_rift_reveal_from_2d(false)
 
 
+func _exit_tree() -> void:
+	if _flat_tween != null and _flat_tween.is_valid():
+		_flat_tween.kill()
+	for p in [bgm_summer_guqin, sfx_chime, sfx_water_ambience]:
+		if p != null:
+			p.stop()
+			p.stream = null
+
+
 func _load_font_and_materials() -> void:
 	var ff := FontFile.new()
-	for fp in ["C:/Windows/Fonts/STKAITI.TTF", "C:/Windows/Fonts/simkai.ttf", "C:/Windows/Fonts/FZSTK.TTF"]:
+	for fp in ["C:/Windows/Fonts/STKAITI.TTF", "C:/Windows/Fonts/simkai.ttf", "C:/Windows/Fonts/FZSTK.TTF", "C:/Windows/Fonts/STSONG.TTF"]:
 		if FileAccess.file_exists(fp) and ff.load_dynamic_font(fp) == OK:
 			callig_font = ff
 			break
+	if callig_font == null:
+		var sys_f := SystemFont.new()
+		sys_f.font_names = PackedStringArray(["STKaiti", "KaiTi", "FangSong", "SimSun", "Microsoft YaHei", "PingFang SC", "Noto Serif CJK SC"])
+		callig_font = sys_f
 
 	var cun_alb := load("res://assets/textures/ink_rock_cun_albedo.png") as Texture2D
 	var cun_nrm := load("res://assets/textures/ink_rock_cun_normal.png") as Texture2D
@@ -976,7 +989,7 @@ func _build_ui_and_audio() -> void:
 		for vx in range(176):
 			var nx := (float(vx) - 87.5) / 87.5
 			var d2 := nx * nx * 1.05 + ny * ny * 1.35
-			var va := exp(-d2 * 2.15) * smoothstep(1.0, 0.55, sqrt(d2)) * 0.64
+			var va := exp(-d2 * 2.15) * smoothstep(1.0, 0.55, sqrt(maxf(d2, 0.0))) * 0.64
 			vig_img.set_pixel(vx, vy, Color(0.06, 0.075, 0.085, clampf(va, 0.0, 1.0)))
 	var vig_rect := TextureRect.new()
 	vig_rect.texture = ImageTexture.create_from_image(vig_img)
@@ -1081,6 +1094,7 @@ func enter_rift_reveal_from_2d(animate_unfold: bool = true) -> void:
 	main_cam.current = true
 	main_cam.fov = 47.0
 	main_cam.global_transform = Transform3D.IDENTITY.translated(Vector3(-0.98, 9.58, 5.65)).looking_at(Vector3(0.08, 9.65, -1.6), Vector3.UP)
+	main_cam.reset_physics_interpolation()
 
 	if _flat_tween != null and _flat_tween.is_valid():
 		_flat_tween.kill()
@@ -1194,6 +1208,9 @@ func seek_cutscene_time(t_sec: float) -> void:
 	var cam_pos := curve.sample_baked(path_u * total_len, true)
 	main_cam.fov = fov_val
 	main_cam.global_transform = Transform3D.IDENTITY.translated(cam_pos).looking_at(look_target, Vector3.UP)
+	if manual_cutscene_scrub or t <= 0.001:
+		traveler.reset_physics_interpolation()
+		main_cam.reset_physics_interpolation()
 
 	# 3. `【卷二 · 盛夏青绿】` Cinnabar Seal fade-in during Shot C (`7.1s -> 10.4s`, full alpha at `t = 9.5s`!)
 	if vol2_seal_holder != null:

@@ -77,6 +77,17 @@ class ShadowCasterData:
 	var extra_mat: ShaderMaterial
 	var body: StaticBody2D
 
+	# Cached state to prevent unconditional every-frame ArrayMesh & physics collider rebuild flicker!
+	var _cache_valid: bool = false
+	var _cached_enabled: bool = false
+	var _cached_sun_deg: float = -999.0
+	var _cached_bend_ratio: float = -999.0
+	var _cached_paint_alpha: float = -999.0
+	var _cached_paint_done: bool = false
+	var _cached_lantern_on: bool = false
+	var _cached_lantern_pos: Vector2 = Vector2(-99999.0, -99999.0)
+	var _cached_lantern_z: float = -99999.0
+
 	# Waterwheel rotating sprite shadow nodes + smooth paddle colliders
 	var wheel_stand_shadow: Sprite2D
 	var wheel_rotor_holder: Node2D
@@ -106,11 +117,18 @@ func _ready() -> void:
 	_tex_wheel_stand = load("res://assets/ch1_2d/waterwheel_stand.png") as Texture2D
 
 
+func mark_all_dirty() -> void:
+	for cid in _casters.keys():
+		var c: ShadowCasterData = _casters[cid]
+		c._cache_valid = false
+
+
 func configure_cloud_wall_rect(rect: Rect2) -> void:
 	_wall_world_rect = rect
 	var v4 := Vector4(rect.position.x, rect.position.y, rect.size.x, rect.size.y)
 	for cid in _casters.keys():
 		var c: ShadowCasterData = _casters[cid]
+		c._cache_valid = false
 		if c.mat != null:
 			c.mat.set_shader_parameter("u_wall_rect", v4)
 		if c.extra_mat != null:
@@ -272,16 +290,62 @@ func is_point_inside_receiver(c: ShadowCasterData, pt: Vector2) -> bool:
 
 
 func update_all_shadows(delta: float = 0.016) -> void:
-	var rad := deg_to_rad(clampf(sun_angle_deg, 12.0, 168.0))
+	var clamped_sun := clampf(sun_angle_deg, 12.0, 168.0)
+	var rad := deg_to_rad(clamped_sun)
 	var cot_val := cos(rad) / maxf(0.18, sin(rad))
 	cot_val = clampf(cot_val, -3.6, 3.6)
 
 	for cid in _casters.keys():
 		var c: ShadowCasterData = _casters[cid]
 		if not c.enabled:
-			_clear_caster_geometry(c)
-			c.is_bridged = false
+			if not c._cache_valid or c._cached_enabled:
+				_clear_caster_geometry(c)
+				c.is_bridged = false
+				c._cached_enabled = false
+				c._cache_valid = true
 			continue
+
+		if c.mode == "waterwheel_1_4":
+			c._cached_enabled = true
+			c._cache_valid = true
+			_update_waterwheel_1_4_caster(c, cot_val, delta)
+			continue
+
+		var bend_eff := clampf(c.branch_bend_ratio, 0.0, 1.15)
+		if c.branch_bent and bend_eff < 0.05:
+			bend_eff = 1.0
+		var paint_eff := clampf(c.upper_branch_alpha, 0.0, 1.0)
+		if c.upper_branch_painted and paint_eff < 0.05:
+			paint_eff = 1.0
+
+		var same_state := (
+			c._cache_valid
+			and c._cached_enabled == c.enabled
+			and absf(clamped_sun - c._cached_sun_deg) < 0.0005
+			and absf(bend_eff - c._cached_bend_ratio) < 0.0005
+			and absf(paint_eff - c._cached_paint_alpha) < 0.0005
+			and c._cached_paint_done == c.upper_branch_painted
+		)
+		if same_state and c.mode == "cloud_wall_1_3":
+			same_state = (
+				c._cached_lantern_on == lantern_active_on_stand
+				and (not lantern_active_on_stand or (
+					c._cached_lantern_pos.distance_squared_to(lantern_stand_world_pos) < 0.001
+					and absf(c._cached_lantern_z - lantern_stand_depth_z) < 0.001
+				))
+			)
+		if same_state:
+			continue
+
+		c._cache_valid = true
+		c._cached_enabled = c.enabled
+		c._cached_sun_deg = clamped_sun
+		c._cached_bend_ratio = bend_eff
+		c._cached_paint_alpha = paint_eff
+		c._cached_paint_done = c.upper_branch_painted
+		c._cached_lantern_on = lantern_active_on_stand
+		c._cached_lantern_pos = lantern_stand_world_pos
+		c._cached_lantern_z = lantern_stand_depth_z
 
 		match c.mode:
 			"parallel_bridge":
@@ -294,8 +358,6 @@ func update_all_shadows(delta: float = 0.016) -> void:
 				_update_cloud_wall_1_3_caster(c, cot_val)
 			"willow_1_4":
 				_update_willow_1_4_caster(c, cot_val)
-			"waterwheel_1_4":
-				_update_waterwheel_1_4_caster(c, cot_val, delta)
 
 
 func _clear_caster_geometry(c: ShadowCasterData) -> void:
@@ -694,11 +756,15 @@ func _build_projected_sprite_mesh(
 			if horizontal_sprite:
 				# `pine_slender_branch.png`: X (0->1) is fork->tip, Y (0->1) is upper->lower needles
 				var vs := (1.0 - s) if flip_u else s
-				uv = Vector2(pow(clampf(t, 0.0, 1.0), t_uv_gamma), vs)
+				var t_safe := clampf(t, 0.0, 1.0)
+				var u_prog := pow(t_safe, t_uv_gamma) if t_safe > 0.0001 else 0.0
+				uv = Vector2(u_prog, vs)
 			else:
 				# Upright tree / stele / lamp: Y (1->0) is root->crown tip, X (0->1) is transverse canopy breadth
 				var us := (1.0 - s) if flip_u else s
-				uv = Vector2(us, 1.0 - pow(clampf(t, 0.0, 1.0), t_uv_gamma))
+				var t_safe := clampf(t, 0.0, 1.0)
+				var u_prog := pow(t_safe, t_uv_gamma) if t_safe > 0.0001 else 0.0
+				uv = Vector2(us, 1.0 - u_prog)
 
 			var idx := i * (nu + 1) + j
 			grid_pts[idx] = world_pt

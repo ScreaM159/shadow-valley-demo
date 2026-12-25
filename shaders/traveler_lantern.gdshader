@@ -35,11 +35,16 @@ void fragment() {
 		ALBEDO = wood;
 	} else {
 		float node_ring = 0.0;
-		node_ring += exp(-pow((UV.y - 0.105) / 0.012, 2.0));
-		node_ring += exp(-pow((UV.y - 0.302) / 0.012, 2.0));
-		node_ring += exp(-pow((UV.y - 0.512) / 0.012, 2.0));
-		node_ring += exp(-pow((UV.y - 0.721) / 0.012, 2.0));
-		node_ring += exp(-pow((UV.y - 0.919) / 0.012, 2.0));
+		float nr0 = (UV.y - 0.105) / 0.012;
+		float nr1 = (UV.y - 0.302) / 0.012;
+		float nr2 = (UV.y - 0.512) / 0.012;
+		float nr3 = (UV.y - 0.721) / 0.012;
+		float nr4 = (UV.y - 0.919) / 0.012;
+		node_ring += exp(-(nr0 * nr0));
+		node_ring += exp(-(nr1 * nr1));
+		node_ring += exp(-(nr2 * nr2));
+		node_ring += exp(-(nr3 * nr3));
+		node_ring += exp(-(nr4 * nr4));
 		vec3 bamboo = mix(vec3(0.18, 0.15, 0.12), vec3(0.45, 0.37, 0.27), facing);
 		bamboo = mix(bamboo, vec3(0.11, 0.13, 0.14), clamp(node_ring * 0.65 + smoothstep(0.62, 0.92, rim) * 0.85, 0.0, 0.95));
 		ALBEDO = bamboo;

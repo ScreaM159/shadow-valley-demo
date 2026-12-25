@@ -96,12 +96,13 @@ void fragment() {
 	float atlas_ink_density = 0.0;
 	if (u_has_pattern_map > 0.5) {
 		vec3 tex_lin = texture(u_ink_pattern_map, UV).rgb;
-		float tex_perceptual = pow(clamp(dot(tex_lin, vec3(0.299, 0.587, 0.114)), 0.0, 1.0), 0.4545);
+		float tex_perceptual = pow(clamp(dot(tex_lin, vec3(0.299, 0.587, 0.114)), 0.0001, 1.0), 0.4545);
 		atlas_ink_density = clamp((0.855 - tex_perceptual) / 0.74, 0.0, 1.0);
 	}
 
 	float cavity_dark = clamp(1.0 - v_mask.a, 0.0, 1.0);
-	float backrun_bloom = exp(-pow((wash_noise - 0.535) / 0.040, 2.0)) * 0.22;
+	float br_d = (wash_noise - 0.535) / 0.040;
+	float backrun_bloom = exp(-(br_d * br_d)) * 0.22;
 	float dry_crease_rub = cavity_dark * smoothstep(0.36, 0.80, feibai_fiber) * 0.42;
 	float pattern_ink = clamp(
 		(atlas_ink_density * (0.84 + 0.32 * feibai_fiber) + backrun_bloom + dry_crease_rub) * u_ink_pattern_strength,
