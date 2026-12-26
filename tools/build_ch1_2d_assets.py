@@ -514,9 +514,12 @@ def process_botanical_sheet(meta: dict) -> None:
     comps.sort(key=lambda c: (c["box"][0] + c["box"][2]) * 0.5)
     assert len(comps) == 5, f"Expected 5 botanical components, got {len(comps)}"
 
-    names = ["pine_upright.png", "pine_slanted.png", "pine_slender.png", "willow.png", "bamboo_cluster.png"]
-    extracted = {}
-    for comp, fn in zip(comps, names):
+    # Botanical sheet: legacy `ch1_2d/pine_*` dark sprites are permanently retired in favor of
+    # `assets/ch1_2d/gris_v2/pine_*_gris.png` (`tools/build_gris_v2_pines.py`). Only extract willow & bamboo here.
+    slot_names = [None, None, None, "willow.png", "bamboo_cluster.png"]
+    for comp, fn in zip(comps, slot_names):
+        if fn is None:
+            continue
         if fn == "willow.png":
             # Special celadon/pale-ink optical transmittance extraction for weeping willow tendrils (0 frosty white cobwebs!)
             x0, y0, x1, y1 = comp["box"]
@@ -557,80 +560,6 @@ def process_botanical_sheet(meta: dict) -> None:
         else:
             rgba = crop_component_clean(sheet, labels, comp, punch_interior_white_holes=True, tone_mode="botanical_spring")
         Image.fromarray(rgba).save(os.path.join(OUT_DIR, fn))
-        extracted[fn] = rgba
-
-    # Special split for `pine_slender`:
-    # Separate the long slender right branch (`pine_slender_branch.png`) and main body (`pine_slender_trunk.png`)
-    # so in 1-2 when the spirit bird lands on the branch tip, the branch bends smoothly by 15 degrees!
-    slender = extracted["pine_slender.png"]
-    sh, sw, _ = slender.shape
-    # In trimmed `pine_slender` (~365x318), the fork is at ~42% width, ~38% height,
-    # and the right branch occupies x >= 0.425*sw and y between y_sep(x) and 0.68*sh
-    yy, xx = np.mgrid[0:sh, 0:sw]
-    fork_x = int(round(sw * 0.418))
-    fork_y = int(round(sh * 0.392))
-    # Sloping separation line cleanly dividing upper canopy (above) from long slender right branch (below)
-    y_sep = (sh * 0.345) - (xx - fork_x) * 0.10
-    branch_region = (xx >= fork_x - 3) & (yy >= y_sep) & (yy <= sh * 0.66)
-
-    # Feather 2px around fork seam so rotation never leaves a gap
-    branch_mask_f = cv2.GaussianBlur(branch_region.astype(np.float32), (5, 5), 0.9)
-    trunk_keep_region = ~((xx >= fork_x + 4) & (yy >= y_sep + 2) & (yy <= sh * 0.66))
-    trunk_mask_f = cv2.GaussianBlur(trunk_keep_region.astype(np.float32), (3, 3), 0.6)
-
-    trunk_rgba = slender.copy()
-    trunk_rgba[:, :, 3] = np.clip(slender[:, :, 3].astype(np.float32) * trunk_mask_f, 0, 255).astype(np.uint8)
-    trunk_rgba[trunk_rgba[:, :, 3] == 0, :3] = 0
-    Image.fromarray(trunk_rgba).save(os.path.join(OUT_DIR, "pine_slender_trunk.png"))
-
-    branch_full = slender.copy()
-    branch_full[:, :, 3] = np.clip(slender[:, :, 3].astype(np.float32) * branch_mask_f, 0, 255).astype(np.uint8)
-    branch_full[branch_full[:, :, 3] == 0, :3] = 0
-    branch_crop, (bx0, by0) = trim_rgba(branch_full, pad=4)
-    Image.fromarray(branch_crop).save(os.path.join(OUT_DIR, "pine_slender_branch.png"))
-
-    meta["pine_slender"] = {
-        "full_size": [int(sw), int(sh)],
-        "fork_in_trunk": [int(fork_x), int(fork_y)],
-        "branch_size": [int(branch_crop.shape[1]), int(branch_crop.shape[0])],
-        "fork_offset_in_branch": [int(fork_x - bx0), int(fork_y - by0)],
-    }
-
-    # Special 1-3 Incomplete Pine (`顺枝干自然渐隐的极淡松烟起稿细线` — 0 straight diagonal cut, 0 grey fan patch!):
-    rad_from_fork = np.hypot((xx - sw * 0.36) * 0.85, (yy - sh * 0.52) * 1.15)
-    angle_from_fork = np.degrees(np.arctan2(yy - sh * 0.56, xx - sw * 0.36))
-    in_upper_right_fan = (angle_from_fork >= -88.0) & (angle_from_fork <= 14.0) & (xx >= sw * 0.36)
-    # Organic noisy radial transition along the branch skeleton so zero straight ruler cut exists!
-    rng_p = np.random.default_rng(1313)
-    org_noise = cv2.GaussianBlur(rng_p.uniform(-18.0, 18.0, (sh, sw)).astype(np.float32), (15, 15), 4.5)
-    inc_f = np.clip((rad_from_fork + org_noise - 36.0) / 34.0, 0.0, 1.0) * cv2.GaussianBlur(in_upper_right_fan.astype(np.float32), (13, 13), 3.8)
-
-    base_13 = slender.copy()
-    base_13[:, :, 3] = np.clip(slender[:, :, 3].astype(np.float32) * (1.0 - inc_f * 0.99), 0, 255).astype(np.uint8)
-    base_13[base_13[:, :, 3] == 0, :3] = 0
-    Image.fromarray(base_13).save(os.path.join(OUT_DIR, "pine_13_base.png"))
-
-    filled_13 = slender.copy()
-    filled_13[:, :, 3] = np.clip(slender[:, :, 3].astype(np.float32) * inc_f, 0, 255).astype(np.uint8)
-    filled_13[filled_13[:, :, 3] == 0, :3] = 0
-    Image.fromarray(filled_13).save(os.path.join(OUT_DIR, "pine_13_upper_filled.png"))
-
-    # Pure delicate dry-brush pine-soot draft lines ONLY (0.0 grey area fill!), fading organically toward outer twigs
-    full_edges = cv2.Canny(slender[:, :, 3], 55, 145)
-    full_edges = cv2.dilate(full_edges, np.ones((2, 2), dtype=np.uint8), iterations=1)
-    sl_lum = 0.299 * slender[:, :, 0] + 0.587 * slender[:, :, 1] + 0.114 * slender[:, :, 2]
-    branch_core = ((slender[:, :, 3] > 150) & (sl_lum < 68.0)).astype(np.uint8) * 190
-    draft_stroke = np.maximum(full_edges.astype(np.float32) * 0.78, branch_core.astype(np.float32) * 0.62)
-    dash_break = np.clip((np.sin(xx * 0.27 + yy * 0.19) + np.cos(xx * 0.14 - yy * 0.26) + 0.35) * 0.85, 0.0, 1.0)
-    outer_taper = np.clip(1.26 - rad_from_fork / (sw * 0.66), 0.28, 1.0)
-    dashed_a = np.clip(draft_stroke * dash_break * inc_f * outer_taper, 0, 168).astype(np.uint8)
-    dashed_13 = np.zeros_like(filled_13)
-    dashed_13[:, :, 0] = 52
-    dashed_13[:, :, 1] = 58
-    dashed_13[:, :, 2] = 62
-    dashed_13[:, :, 3] = dashed_a
-    dashed_13[dashed_a < 5] = 0
-    Image.fromarray(dashed_13).save(os.path.join(OUT_DIR, "pine_13_upper_dashed.png"))
 
 
 # ---------------------------------------------------------------------------
@@ -1309,11 +1238,11 @@ def build_diagnostic_sheet() -> str:
         "crag_island.png",
         "stone_stele.png",
         "final_great_cliff.png",
-        "pine_upright.png",
-        "pine_slanted.png",
-        "pine_slender_trunk.png",
-        "pine_slender_branch.png",
-        "pine_13_upper_dashed.png",
+        "gris_v2/pine_upright_gris.png",
+        "gris_v2/pine_slanted_gris.png",
+        "gris_v2/pine_slender_trunk_gris.png",
+        "gris_v2/pine_slender_branch_gris.png",
+        "gris_v2/pine_cloud_gate_gris.png",
         "willow.png",
         "bamboo_cluster.png",
         "pavilion_high.png",

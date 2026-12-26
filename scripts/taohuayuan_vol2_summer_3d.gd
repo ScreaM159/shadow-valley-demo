@@ -45,8 +45,10 @@ var vol2_seal_holder: Control
 var vol2_seal_tex: TextureRect
 var vol2_title_label: Label
 var sfx_chime: AudioStreamPlayer
+var sfx_puzzle_solve: AudioStreamPlayer
 var sfx_water_ambience: AudioStreamPlayer
 var bgm_summer_guqin: AudioStreamPlayer
+var _bgm_unfold_tween: Tween
 
 # State machine: "unfolding_rift" -> "awaiting_rift_entry" -> "playing_cutscene" -> "free_roam_3d"
 var phase: String = "awaiting_rift_entry"
@@ -81,10 +83,14 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _flat_tween != null and _flat_tween.is_valid():
 		_flat_tween.kill()
-	for p in [bgm_summer_guqin, sfx_chime, sfx_water_ambience]:
+	if _bgm_unfold_tween != null and _bgm_unfold_tween.is_valid():
+		_bgm_unfold_tween.kill()
+	for p in [bgm_summer_guqin, sfx_chime, sfx_puzzle_solve, sfx_water_ambience]:
 		if p != null:
 			p.stop()
 			p.stream = null
+	if DisplayServer.get_name() == "headless":
+		OS.delay_msec(35)
 
 
 func _load_font_and_materials() -> void:
@@ -1043,23 +1049,34 @@ func _build_ui_and_audio() -> void:
 	vol2_seal_holder.add_child(vol2_title_label)
 
 	sfx_chime = AudioStreamPlayer.new()
-	sfx_chime.stream = load("res://assets/ch1_2d/sfx/sfx_guqin_chime.wav") as AudioStream
-	sfx_chime.volume_db = -4.5
+	sfx_chime.stream = load("res://assets/ch1_2d/audio_cc0/sfx_era_shift.wav") as AudioStream
+	sfx_chime.bus = &"SFX"
+	sfx_chime.volume_db = -8.5
+	sfx_chime.max_polyphony = 4
 	add_child(sfx_chime)
 
+	sfx_puzzle_solve = AudioStreamPlayer.new()
+	sfx_puzzle_solve.stream = load("res://assets/ch1_2d/audio_cc0/sfx_puzzle_solve.wav") as AudioStream
+	sfx_puzzle_solve.bus = &"SFX"
+	sfx_puzzle_solve.volume_db = -6.5
+	sfx_puzzle_solve.max_polyphony = 4
+	add_child(sfx_puzzle_solve)
+
 	sfx_water_ambience = AudioStreamPlayer.new()
-	var ws := load("res://assets/ch1_2d/sfx/sfx_water_bridge.wav") as AudioStream
-	sfx_water_ambience.stream = ws
-	sfx_water_ambience.volume_db = -9.0
+	sfx_water_ambience.stream = load("res://assets/ch1_2d/audio_cc0/sfx_shadow_dissolve.wav") as AudioStream
+	sfx_water_ambience.bus = &"SFX"
+	sfx_water_ambience.volume_db = -11.5
+	sfx_water_ambience.max_polyphony = 4
 	add_child(sfx_water_ambience)
 
 	bgm_summer_guqin = AudioStreamPlayer.new()
-	var bgm_st := load("res://assets/ch1_2d/sfx/bgm_spring_guqin.wav") as AudioStreamWAV
+	bgm_summer_guqin.name = "BGMVol2Shenxian"
+	var bgm_st := load("res://assets/ch1_2d/audio_cc0/bgm_zone_14_shenxian.ogg") as AudioStreamOggVorbis
 	if bgm_st != null:
-		bgm_st.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		bgm_st.loop_end = int(bgm_st.get_length() * float(bgm_st.mix_rate))
+		bgm_st.loop = true
 		bgm_summer_guqin.stream = bgm_st
-	bgm_summer_guqin.volume_db = -9.5
+	bgm_summer_guqin.bus = &"BGM"
+	bgm_summer_guqin.volume_db = 0.0
 	add_child(bgm_summer_guqin)
 	bgm_summer_guqin.play()
 
@@ -1067,7 +1084,14 @@ func _build_ui_and_audio() -> void:
 # ============================================================================
 # 4. State Transitions: 0.8s 2D->3D Rift Unfold, 11.5s Single-Take Cutscene, Free 3D Roam
 # ============================================================================
-func enter_rift_reveal_from_2d(animate_unfold: bool = true) -> void:
+func _set_3d_bgm_equal_power_u(u: float) -> void:
+	if bgm_summer_guqin == null:
+		return
+	var gain := sin(clampf(u, 0.0, 1.0) * PI * 0.5)
+	bgm_summer_guqin.volume_db = linear_to_db(maxf(gain, 0.0001))
+
+
+func enter_rift_reveal_from_2d(animate_unfold: bool = true, inherit_bgm_pos: float = -1.0) -> void:
 	phase = "awaiting_rift_entry"
 	cutscene_time = 0.0
 	is_2d_flat_mode = false
@@ -1095,6 +1119,22 @@ func enter_rift_reveal_from_2d(animate_unfold: bool = true) -> void:
 	main_cam.fov = 47.0
 	main_cam.global_transform = Transform3D.IDENTITY.translated(Vector3(-0.98, 9.58, 5.65)).looking_at(Vector3(0.08, 9.65, -1.6), Vector3.UP)
 	main_cam.reset_physics_interpolation()
+
+	if _bgm_unfold_tween != null and _bgm_unfold_tween.is_valid():
+		_bgm_unfold_tween.kill()
+	if bgm_summer_guqin != null and bgm_summer_guqin.stream != null:
+		bgm_summer_guqin.stream_paused = false
+		var stream_len := maxf(bgm_summer_guqin.stream.get_length(), 0.1)
+		if inherit_bgm_pos >= 0.0:
+			bgm_summer_guqin.play(fposmod(inherit_bgm_pos, stream_len))
+		elif not bgm_summer_guqin.playing:
+			bgm_summer_guqin.play()
+		if animate_unfold and inherit_bgm_pos >= 0.0:
+			_set_3d_bgm_equal_power_u(0.0)
+			_bgm_unfold_tween = create_tween()
+			_bgm_unfold_tween.tween_method(_set_3d_bgm_equal_power_u, 0.0, 1.0, 1.0)
+		else:
+			bgm_summer_guqin.volume_db = 0.0
 
 	if _flat_tween != null and _flat_tween.is_valid():
 		_flat_tween.kill()
@@ -1312,8 +1352,8 @@ func _physics_process(delta: float) -> void:
 		var prev_t := cutscene_time
 		seek_cutscene_time(cutscene_time + delta)
 		if prev_t < 6.5 and cutscene_time >= 6.5:
-			if sfx_chime != null:
-				sfx_chime.play()
+			if sfx_puzzle_solve != null:
+				sfx_puzzle_solve.play()
 			if sfx_water_ambience != null:
 				sfx_water_ambience.play()
 		return

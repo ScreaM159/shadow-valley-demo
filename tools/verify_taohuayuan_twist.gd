@@ -101,6 +101,15 @@ func _run_all() -> void:
 		and game.has_mountain_mirror
 		and ("Tab" in game.world_prompt_label.text)
 	)
+	var pre_unfold_2d_shenxian_playing_ok := (
+		game.active_bgm_zone == 2
+		and game.bgm_zone_14_player != null
+		and game.bgm_zone_14_player.bus == &"BGM"
+		and game.bgm_zone_14_player.playing
+		and (not game.bgm_zone_14_player.stream_paused)
+		and (game.bgm_zone_14_player.stream is AudioStreamOggVorbis)
+		and (game.bgm_zone_14_player.stream as AudioStreamOggVorbis).loop
+	)
 
 	game.manual_camera_override = true
 	game.cam_2d.zoom = Vector2.ONE
@@ -130,6 +139,22 @@ func _run_all() -> void:
 		and world3d.flat_2d_amount <= 0.02
 		and world3d.prompt_label.visible
 		and ("侧身入缝" in world3d.prompt_label.text)
+	)
+	var shenxian_3d_seamless_handoff_ok := (
+		pre_unfold_2d_shenxian_playing_ok
+		and world3d != null
+		and world3d.bgm_summer_guqin != null
+		and world3d.bgm_summer_guqin.bus == &"BGM"
+		and world3d.bgm_summer_guqin.stream != null
+		and world3d.bgm_summer_guqin.stream.resource_path == "res://assets/ch1_2d/audio_cc0/bgm_zone_14_shenxian.ogg"
+		and (world3d.bgm_summer_guqin.stream is AudioStreamOggVorbis)
+		and (world3d.bgm_summer_guqin.stream as AudioStreamOggVorbis).loop
+		and world3d.bgm_summer_guqin.playing
+		and (not world3d.bgm_summer_guqin.stream_paused)
+		and world3d.bgm_summer_guqin.volume_db >= -0.2
+		and world3d.sfx_chime != null and world3d.sfx_chime.bus == &"SFX" and world3d.sfx_chime.stream != null
+		and world3d.sfx_puzzle_solve != null and world3d.sfx_puzzle_solve.bus == &"SFX" and world3d.sfx_puzzle_solve.stream != null
+		and world3d.sfx_water_ambience != null and world3d.sfx_water_ambience.bus == &"SFX" and world3d.sfx_water_ambience.stream != null
 	)
 	await _save_shot("raw_thy_p2_3d_narrow_rift.png")
 
@@ -207,7 +232,14 @@ func _run_all() -> void:
 	# Test `[5]` replay shortcut returning cleanly to `1-4` 2D Great Cliff!
 	world3d.request_replay_taohuayuan_2d.emit()
 	await _wait_frames(4)
-	var shortcut_5_replay_ok := (not game.in_3d_taohuayuan_mode) and (not game.has_mountain_mirror) and (game.traveler.global_position.x >= (game.get_mirror_world_pos().x - 120.0))
+	var shortcut_5_replay_ok := (
+		(not game.in_3d_taohuayuan_mode)
+		and (not game.has_mountain_mirror)
+		and (game.traveler.global_position.x >= (game.get_mirror_world_pos().x - 120.0))
+		and (game.active_bgm_zone == 2)
+		and game.bgm_zone_14_player.playing
+		and (not game.bgm_zone_14_player.stream_paused)
+	)
 
 	var results := {
 		"engine": "Godot " + Engine.get_version_info().get("string", "4.8"),
@@ -224,6 +256,7 @@ func _run_all() -> void:
 		"shot_b_gourd_orbit_zero_wall_clip": shot_b_orbit_zero_clip_ok,
 		"p4_shot_c_qianli_crane_and_vol2_seal": shot_c_crane_and_seal_ok,
 		"shot_d_free_roam_and_manual_tab_toggle": free_roam_handoff_ok and tab_flatten_ok and tab_unflatten_ok,
+		"shenxian_3d_seamless_handoff_ok": shenxian_3d_seamless_handoff_ok,
 		"shortcut_5_replay_ok": shortcut_5_replay_ok,
 	}
 
@@ -244,6 +277,7 @@ func _run_all() -> void:
 		and results["shot_b_gourd_orbit_zero_wall_clip"]
 		and results["p4_shot_c_qianli_crane_and_vol2_seal"]
 		and results["shot_d_free_roam_and_manual_tab_toggle"]
+		and results["shenxian_3d_seamless_handoff_ok"]
 		and results["shortcut_5_replay_ok"]
 	)
 

@@ -597,7 +597,7 @@ def stamp_song_brush_foliage_and_cun(rgb: np.ndarray, raw_a: np.ndarray, seed: i
         pil_im.alpha_composite(dot_layer)
 
     # Optional tiny gnarled cliff-hanging Song pine sprig on upper-left shoulder of `cloud_arch_cliff.png` (Ref Image B!)
-    pine_path = os.path.join(OUT_DIR, "pine_slanted.png")
+    pine_path = os.path.join(OUT_DIR, "gris_v2", "pine_slanted_gris.png")
     if add_cliff_pine and os.path.exists(pine_path) and len(rx) > 0:
         left_candidates = np.where((raw_a[:, : int(w * 0.28)] > 0.7) & (yy[:, : int(w * 0.28)] > 65) & (yy[:, : int(w * 0.28)] < 175))
         if len(left_candidates[0]) > 0:

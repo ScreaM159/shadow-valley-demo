@@ -3,7 +3,7 @@
 Build 100% Hand-Painted / Blender-Sculpted Northern Song Deep-Valley 2D Assets (`tools/build_ch1_deep_valley_assets.py`)
 STRICTLY ZERO programmer vector ellipses or stick-trees! Every pixel is composed from our Blender 5.3 Cycles
 sculpted Northern Song axe-cut monoliths (`receiving_massif_a/b/c.png`) and genuine hand-painted Song botanical/rock
-sprites (`pine_upright.png`, `pine_slanted.png`, `willow.png`, `bamboo_cluster.png`, `fg_moss_rock.png`) with
+sprites (`gris_v2/pine_upright_gris.png`, `gris_v2/pine_slanted_gris.png`, `willow.png`, `bamboo_cluster.png`, `fg_moss_rock.png`) with
 proper premultiplied-alpha compositing (0 dark blur halos, 0 white fringes):
 1. `canyon_belly_flank_a.png` & `canyon_belly_flank_b.png` (1240x860):
    - Monumental sculpted Northern Song mountain bellies whose craggy vertical rock faces bleed straight OUT past `y=0`
@@ -89,8 +89,8 @@ def build_canyon_belly_flanks() -> None:
     ma = np.array(Image.open(os.path.join(OUT_DIR, "receiving_massif_a.png")).convert("RGBA"))
     mb = np.array(Image.open(os.path.join(OUT_DIR, "receiving_massif_b.png")).convert("RGBA"))
     mc = np.array(Image.open(os.path.join(OUT_DIR, "receiving_massif_c.png")).convert("RGBA"))
-    pine_up = np.array(Image.open(os.path.join(OUT_DIR, "pine_upright.png")).convert("RGBA"))
-    pine_sl = np.array(Image.open(os.path.join(OUT_DIR, "pine_slanted.png")).convert("RGBA"))
+    pine_up = np.array(Image.open(os.path.join(OUT_DIR, "gris_v2", "pine_upright_gris.png")).convert("RGBA"))
+    pine_sl = np.array(Image.open(os.path.join(OUT_DIR, "gris_v2", "pine_slanted_gris.png")).convert("RGBA"))
 
     # Soft misty distant cliff-pine palette
     mist_pine_up = tint_sprite(pine_up, (0.44, 0.48, 0.44), (110.0, 122.0, 114.0))
@@ -242,9 +242,9 @@ def clean_and_pad_willow_sprites() -> None:
 
 def build_woodland_canopy_and_shoal() -> None:
     clean_and_pad_willow_sprites()
-    pine_up = np.array(Image.open(os.path.join(OUT_DIR, "pine_upright.png")).convert("RGBA"))
-    pine_sl = np.array(Image.open(os.path.join(OUT_DIR, "pine_slanted.png")).convert("RGBA"))
-    pine_slender = np.array(Image.open(os.path.join(OUT_DIR, "pine_slender.png")).convert("RGBA"))
+    pine_up = np.array(Image.open(os.path.join(OUT_DIR, "gris_v2", "pine_upright_gris.png")).convert("RGBA"))
+    pine_sl = np.array(Image.open(os.path.join(OUT_DIR, "gris_v2", "pine_slanted_gris.png")).convert("RGBA"))
+    pine_slender = np.array(Image.open(os.path.join(OUT_DIR, "gris_v2", "pine_slender_gris.png")).convert("RGBA"))
     willow = np.array(Image.open(os.path.join(OUT_DIR, "willow.png")).convert("RGBA"))
     bamboo = np.array(Image.open(os.path.join(OUT_DIR, "bamboo_cluster.png")).convert("RGBA"))
     moss_rock = np.array(Image.open(os.path.join(OUT_DIR, "fg_moss_rock.png")).convert("RGBA"))

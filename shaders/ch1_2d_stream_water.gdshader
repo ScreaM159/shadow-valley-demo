@@ -42,10 +42,15 @@ void vertex() {
 }
 
 void fragment() {
+	float t = TIME * u_flow_speed;
 	float depth_v = clamp(UV.y, 0.0, 1.0);
-	float edge_x = smoothstep(0.0, 0.16, UV.x) * smoothstep(1.0, 0.84, UV.x);
-	float top_fade = smoothstep(0.0, 0.14, depth_v);
-	float bot_fade = smoothstep(1.0, 0.42, depth_v);
+	float mist_n = sw_fbm(vec2(v_wpos.x * 0.0075 - t * 0.14, v_wpos.y * 0.024));
+	float mist_n2 = sw_noise(vec2(v_wpos.x * 0.016 + t * 0.10, v_wpos.y * 0.042));
+	float left_fade = smoothstep(0.0, 0.24 + (mist_n - 0.5) * 0.09, UV.x);
+	float right_fade = smoothstep(1.0, 0.56 + (mist_n - 0.5) * 0.13 + (mist_n2 - 0.5) * 0.06, UV.x);
+	float edge_x = left_fade * right_fade;
+	float top_fade = smoothstep(0.0, 0.16 + (mist_n2 - 0.5) * 0.05, depth_v);
+	float bot_fade = smoothstep(1.0, 0.38 + (mist_n - 0.5) * 0.10, depth_v);
 
 	vec3 water_col = mix(u_shallow_col.rgb, u_deep_col.rgb, smoothstep(0.05, 0.85, depth_v));
 
@@ -57,7 +62,6 @@ void fragment() {
 	vec3 peb_tint = mix(vec3(0.52, 0.57, 0.54), vec3(0.68, 0.66, 0.60), peb_n2);
 	water_col = mix(water_col, peb_tint, pebble * shallow_zone * 0.36);
 
-	float t = TIME * u_flow_speed;
 	float wave_warp = sw_fbm(vec2(v_wpos.x * 0.008 - t * 0.45, v_wpos.y * 0.032));
 	float wave_phase = v_wpos.y * 0.24 + sin(v_wpos.x * 0.022 - t * 1.3 + wave_warp * 4.2) * 1.35;
 	float ripple_base = clamp(0.5 + 0.5 * sin(wave_phase), 0.0001, 1.0);
@@ -72,6 +76,11 @@ void fragment() {
 	vec3 paper = texture(u_paper_tile, v_wpos / 360.0).rgb;
 	water_col += (paper - vec3(0.937, 0.922, 0.878)) * 0.20;
 
-	float alpha = mix(u_shallow_col.a, u_deep_col.a, smoothstep(0.08, 0.55, depth_v)) * top_fade * bot_fade * edge_x;
+	// Soft warm Xuan-mist color attenuation into left/right banks & valley mist floor (zero vertical edge!)
+	vec3 bank_mist = vec3(0.944, 0.930, 0.895);
+	float mist_envelope = edge_x * bot_fade;
+	water_col = mix(bank_mist, water_col, smoothstep(0.0, 0.78, mist_envelope));
+
+	float alpha = mix(u_shallow_col.a, u_deep_col.a, smoothstep(0.08, 0.55, depth_v)) * top_fade * mist_envelope;
 	COLOR = vec4(clamp(water_col, 0.0, 1.0), clamp(alpha, 0.0, 1.0));
 }

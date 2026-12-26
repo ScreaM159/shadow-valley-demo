@@ -73,7 +73,7 @@ class PROCESS_INFORMATION(ctypes.Structure):
     ]
 
 
-def run_in_hidden_desktop(godot_args: list[str], timeout_sec: int = 180) -> int:
+def run_in_hidden_desktop(godot_args: list[str], timeout_sec: int = 420) -> int:
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 
@@ -163,6 +163,11 @@ def run_in_hidden_desktop(godot_args: list[str], timeout_sec: int = 180) -> int:
         wait_res = kernel32.WaitForSingleObject(pi.hProcess, int(timeout_sec * 1000))
         if wait_res != 0:
             kernel32.TerminateProcess(pi.hProcess, 9)
+            reader.join(timeout=3.0)
+            partial_text = b"".join(chunks).decode("utf-8", errors="replace")
+            if partial_text:
+                sys.stdout.write(partial_text)
+                sys.stdout.flush()
             raise TimeoutError(f"Hidden-desktop Godot timed out after {timeout_sec}s")
 
         reader.join(timeout=5.0)

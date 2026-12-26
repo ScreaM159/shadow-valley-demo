@@ -71,5 +71,5 @@ u_ch1_zone_bloom={
 }
 u_ch1_bloom_wave_x={
 "type": "vec4",
-"value": Vector4(3080, 7360, 10240, 14535)
+"value": Vector4(3080, 7360, 10240, 16155)
 }

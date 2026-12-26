@@ -1,22 +1,24 @@
 class_name Ch1ShadowEngine
 extends Node2D
 
-## Chapter 1 Phase B Wet-Ink Receiving-Mist-Cliff Shadow, Strong-Light Dissolution & 1:1 Flush Collision Engine (`scripts/ch1_shadow_engine.gd`)
-## - 100% Visual + Physics Collision Synchronization for Strong-Light Shadow Dissolution (`强光消影`, `R_dissolve`):
-##   * Sunlight-cast shadow bridges falling within `(dissolve_light_pos, dissolve_light_radius)` dissolve visually into warm Xuan-white/cinnabar vapor
-##     and have their `ConvexPolygonShape2D` segments clipped/disabled on the exact same physics frame!
-##   * Point-light shadows projected BY the Cinnabar Lantern itself (`1-3b` 3× Cloud-Gate giant pine & `1-3` cavern-niche pine)
-##     dynamically set `exempt_dissolve = true` (`u_exempt_dissolve = 1.0`), while the lantern's bare light still dissolves nearby sunlight shadows!
-## - Preserves dirty-state mesh & physics collider caching (`0` rebuilds on static frames -> `0` flicker!).
+## Chapter 1 Zero-Tree Pale-White Song Ruins Wet-Ink Shadow, Occluder Ray-Clipping, Dynamic Seesaw & Strong-Light Dissolution Engine (`scripts/ch1_shadow_engine.gd`)
+## - STRICTLY ZERO tree nodes, ZERO tree textures, ZERO tree references (`100%` Northern Song pale-white stargazing & architectural ruins!).
+## - Authentic 2D Geometric Stone-Lintel Ray-Clipping (`1-1b` `occluder_enabled`): truncates shallow-angle right-sun rays against the
+##   cantilevered collapsed stone lintel so low-slope direct skipping is physically impossible at every sun angle `12°..168°`,
+##   while rays passing underneath the lintel connect cleanly to the elevated Central High Stone Plinth!
+## - Dynamic Seesaw Balance-Beam Shadow Bridge (`1-2b` `balance_beam_1_2`): continuously couples `beam_angle_deg` (`+26°` skyward dead-end ->
+##   `-8°` bird-depressed connection to Left Archway -> `+14.5°` smooth recoil elevator lifting the shadow spine flush with Right High Archway!).
+## - "Pavilion Shadow as Bridge" (`1-3b` `cloud_wall_1_3`): `3.0×` point-light magnification of the hexagonal pale-white Song stone pavilion's
+##   flying eaves (`exempt_dissolve = true`) across the Cloud-Gate Cavern arch onto the central rock ridge.
 
 signal bridge_newly_connected(caster_id: String)
 
 var sun_angle_deg: float = 74.0
 var lantern_active_on_stand: bool = false
 var lantern_stand_world_pos: Vector2 = Vector2.ZERO
-var lantern_stand_depth_z: float = 2.0
+var lantern_stand_depth_z: float = 0.0
 
-# Phase B Strong-Light Shadow Dissolution (`强光消影`) & Free Ground-Lantern Point-Light Source
+# Strong-Light Shadow Dissolution (`强光消影`) & Free Ground-Lantern Point-Light Source
 var dissolve_light_active: bool = false
 var dissolve_light_pos: Vector2 = Vector2(-99999.0, -99999.0)
 var dissolve_light_radius: float = 165.0
@@ -30,11 +32,14 @@ var _wall_mask_img: Image
 var _wall_world_rect: Rect2 = Ch1LevelLayout.CLOUD_WALL_RECT
 var _shadow_shader: Shader
 
-var _tex_pine_upright: Texture2D
-var _tex_pine_slanted: Texture2D
-var _tex_slender_full: Texture2D
-var _tex_slender_trunk: Texture2D
-var _tex_slender_branch: Texture2D
+# Zero-tree pale-white Northern Song ruin caster silhouettes
+var _tex_sundial_gnomon: Texture2D
+var _tex_huabiao_left: Texture2D
+var _tex_huabiao_right: Texture2D
+var _tex_balance_beam: Texture2D
+var _tex_valley_lever: Texture2D
+var _tex_pavilion_pale: Texture2D
+var _tex_ruined_pillar_short: Texture2D
 
 var _casters: Dictionary = {}
 
@@ -42,29 +47,39 @@ var _casters: Dictionary = {}
 class ShadowCasterData:
 	var id: String = ""
 	var enabled: bool = true
-	var mode: String = "parallel_bridge" # "parallel_bridge" | "dual_pine_1_2" | "shoal_soft_branch_1_2" | "cloud_wall_1_3" | "cavern_niche_1_3"
-	var sprite_kind: String = "pine_upright"
+	var mode: String = "parallel_bridge" # "parallel_bridge" | "balance_beam_1_2" | "shoal_stone_lever_1_2" | "cloud_wall_1_3" | "cavern_niche_1_3"
+	var sprite_kind: String = "ruined_pillar_short"
 	var origin: Vector2 = Vector2.ZERO
 	var use_cloud_wall_mask: bool = false
 	var exempt_dissolve: bool = false
 
-	# Optical & live deformation state
+	# Optical & live mechanical state
 	var height_eff: float = 380.0
 	var facing_dir: float = 1.0
-	var branch_bent: bool = false
-	var branch_bend_ratio: float = 0.0
+	var lever_depressed: bool = false
+	var lever_depress_ratio: float = 0.0
+	var beam_angle_deg: float = Ch1LevelLayout.BEAM_ANGLE_UNLOADED_DEG
 
-	# Optional reverse-sun secondary bridge (e.g. `1-1b` left pine casting leftward at extreme right sun >= 152° for Hidden Seal #1!)
+	# `1-1b` Stone Lintel 2D Geometric Ray-Clipping (`门楣光线截断`)
+	var occluder_enabled: bool = false
+	var occluder_pier_soffit: Vector2 = Vector2(48.0, 245.0)       # `(dx_sunward, height_above_origin)`
+	var occluder_cantilever_tip: Vector2 = Vector2(-195.0, 108.0)  # `(dx_chasmward, height_above_origin)`
+	var last_unoccluded_reach: float = 0.0
+	var last_clipped_reach: float = 0.0
+	var last_occluded_by_lintel: bool = false
+
+	# Optional reverse-sun secondary bridge (`1-1` Left Huabiao casting leftward at extreme right sun >= 152° for Hidden Seal #1!)
 	var allow_reverse_bridge: bool = false
 	var reverse_gap_end_x: float = 0.0
 	var reverse_target_top_y: float = 456.0
 
-	# Gap span validation
+	# Gap span validation & live walkable spine query
 	var gap_start_x: float = 0.0
 	var gap_end_x: float = 0.0
 	var target_top_y: float = 536.0
 	var mist_fade_y: Vector2 = Vector2(615.0, 725.0)
 	var is_bridged: bool = false
+	var is_elevated_bridged: bool = false
 	var is_reverse_bridged: bool = false
 	var was_bridged_once: bool = false
 	var last_tip_x: float = 0.0
@@ -72,6 +87,7 @@ class ShadowCasterData:
 	var last_cloud_gap_severed: bool = false
 	var last_dissolved_by_light: bool = false
 	var last_magnification: float = 1.0
+	var last_spine: PackedVector2Array = PackedVector2Array()
 
 	# Visual & physics nodes
 	var mesh_inst: MeshInstance2D
@@ -80,11 +96,12 @@ class ShadowCasterData:
 	var extra_mat: ShaderMaterial
 	var body: StaticBody2D
 
-	# Dirty-state cache (prevents every-frame ArrayMesh & physics collider rebuild flicker!)
+	# Dirty-state cache (0 rebuilds on static frames -> 0 flicker!)
 	var _cache_valid: bool = false
 	var _cached_enabled: bool = false
 	var _cached_sun_deg: float = -999.0
-	var _cached_bend_ratio: float = -999.0
+	var _cached_lever_ratio: float = -999.0
+	var _cached_beam_deg: float = -999.0
 	var _cached_lantern_on: bool = false
 	var _cached_lantern_pos: Vector2 = Vector2(-99999.0, -99999.0)
 	var _cached_lantern_z: float = -99999.0
@@ -105,11 +122,13 @@ func _ready() -> void:
 	if _wall_mask_tex != null:
 		_wall_mask_img = _wall_mask_tex.get_image()
 
-	_tex_pine_upright = load("res://assets/ch1_2d/pine_upright.png") as Texture2D
-	_tex_pine_slanted = load("res://assets/ch1_2d/pine_slanted.png") as Texture2D
-	_tex_slender_full = load("res://assets/ch1_2d/pine_slender.png") as Texture2D
-	_tex_slender_trunk = load("res://assets/ch1_2d/pine_slender_trunk.png") as Texture2D
-	_tex_slender_branch = load("res://assets/ch1_2d/pine_slender_branch.png") as Texture2D
+	_tex_sundial_gnomon = load("res://assets/ch1_2d/gris_v2/sundial_gnomon_gris.png") as Texture2D
+	_tex_huabiao_left = load("res://assets/ch1_2d/gris_v2/huabiao_pillar_left_gris.png") as Texture2D
+	_tex_huabiao_right = load("res://assets/ch1_2d/gris_v2/huabiao_pillar_right_gris.png") as Texture2D
+	_tex_balance_beam = load("res://assets/ch1_2d/gris_v2/balance_beam_gris.png") as Texture2D
+	_tex_valley_lever = load("res://assets/ch1_2d/gris_v2/valley_lever_arm_gris.png") as Texture2D
+	_tex_pavilion_pale = load("res://assets/ch1_2d/gris_v2/pavilion_gris_pale.png") as Texture2D
+	_tex_ruined_pillar_short = load("res://assets/ch1_2d/gris_v2/ruined_pillar_short_gris.png") as Texture2D
 
 
 func mark_all_dirty() -> void:
@@ -135,7 +154,7 @@ func register_caster(cfg: Dictionary) -> ShadowCasterData:
 	c.id = String(cfg.get("id", "caster_" + str(_casters.size())))
 	c.enabled = bool(cfg.get("enabled", true))
 	c.mode = String(cfg.get("mode", "parallel_bridge"))
-	c.sprite_kind = String(cfg.get("sprite_kind", "pine_upright"))
+	c.sprite_kind = String(cfg.get("sprite_kind", "ruined_pillar_short"))
 	c.origin = cfg.get("origin", Vector2.ZERO) as Vector2
 	c.use_cloud_wall_mask = bool(cfg.get("use_cloud_wall_mask", false))
 	c.height_eff = float(cfg.get("height_eff", 380.0))
@@ -147,29 +166,35 @@ func register_caster(cfg: Dictionary) -> ShadowCasterData:
 	c.allow_reverse_bridge = bool(cfg.get("allow_reverse_bridge", false))
 	c.reverse_gap_end_x = float(cfg.get("reverse_gap_end_x", c.origin.x - 280.0))
 	c.reverse_target_top_y = float(cfg.get("reverse_target_top_y", c.origin.y))
+	c.occluder_enabled = bool(cfg.get("occluder_enabled", false))
+	if cfg.has("occluder_pier_soffit"):
+		c.occluder_pier_soffit = cfg["occluder_pier_soffit"] as Vector2
+	if cfg.has("occluder_cantilever_tip"):
+		c.occluder_cantilever_tip = cfg["occluder_cantilever_tip"] as Vector2
 
 	c.mat = _make_shadow_material(c)
 	c.extra_mat = _make_shadow_material(c)
 
 	c.mesh_inst = MeshInstance2D.new()
-	c.mesh_inst.name = c.id + "_PrimaryPineShadow"
+	c.mesh_inst.name = c.id + "_PrimaryRuinShadow"
 	c.mesh_inst.material = c.mat
 	c.mesh_inst.texture = _select_primary_texture(c)
 	add_child(c.mesh_inst)
 
-	var sec_tex := _select_secondary_texture(c)
-	if sec_tex != null:
+	if c.mode == "cloud_wall_1_3":
 		c.extra_mesh_inst = MeshInstance2D.new()
-		c.extra_mesh_inst.name = c.id + "_BranchPineShadow"
+		c.extra_mesh_inst.name = c.id + "_Pavilion3xEaveSilhouetteShadow"
 		c.extra_mesh_inst.material = c.extra_mat
-		c.extra_mesh_inst.texture = sec_tex
+		c.extra_mesh_inst.texture = _tex_pavilion_pale
 		add_child(c.extra_mesh_inst)
+		move_child(c.extra_mesh_inst, c.mesh_inst.get_index())
 
 	c.body = StaticBody2D.new()
 	c.body.name = c.id + "_InkShadowBody"
 	c.body.collision_layer = 2
 	c.body.collision_mask = 0
 	c.body.set_meta("is_ink_shadow", true)
+	c.body.set_meta("caster_id", c.id)
 	add_child(c.body)
 
 	_casters[c.id] = c
@@ -178,24 +203,53 @@ func register_caster(cfg: Dictionary) -> ShadowCasterData:
 
 func _select_primary_texture(c: ShadowCasterData) -> Texture2D:
 	match c.sprite_kind:
-		"pine_slanted":
-			return _tex_pine_slanted
-		"pine_slender_full":
-			return _tex_slender_full
-		"slender_pine":
-			return _tex_slender_trunk
+		"sundial_gnomon":
+			return _tex_sundial_gnomon
+		"huabiao_left":
+			return _tex_huabiao_left
+		"huabiao_right":
+			return _tex_huabiao_right
+		"balance_beam":
+			return _tex_balance_beam
+		"valley_lever":
+			return _tex_valley_lever
+		"pavilion_pale":
+			return _tex_pavilion_pale
 		_:
-			return _tex_pine_upright
-
-
-func _select_secondary_texture(c: ShadowCasterData) -> Texture2D:
-	if c.sprite_kind == "slender_pine":
-		return _tex_slender_branch
-	return null
+			return _tex_ruined_pillar_short
 
 
 func get_caster(caster_id: String) -> ShadowCasterData:
 	return _casters.get(caster_id, null) as ShadowCasterData
+
+
+func sample_caster_spine_y(caster_id: String, world_x: float) -> float:
+	var c := get_caster(caster_id)
+	if c == null or c.last_spine.size() < 2:
+		return NAN
+	var sp := c.last_spine
+	var p_first := sp[0]
+	var p_last := sp[sp.size() - 1]
+	var min_x := minf(p_first.x, p_last.x)
+	var max_x := maxf(p_first.x, p_last.x)
+	if world_x < min_x - 14.0 or world_x > max_x + 14.0:
+		return NAN
+	var best_y := p_first.y
+	var best_dx := INF
+	for i in range(sp.size() - 1):
+		var a := sp[i]
+		var b := sp[i + 1]
+		var x0 := minf(a.x, b.x)
+		var x1 := maxf(a.x, b.x)
+		if world_x >= x0 and world_x <= x1 and absf(b.x - a.x) > 0.01:
+			var t := (world_x - a.x) / (b.x - a.x)
+			return lerpf(a.y, b.y, clampf(t, 0.0, 1.0))
+		var mid := a.lerp(b, 0.5)
+		var d := absf(world_x - mid.x)
+		if d < best_dx:
+			best_dx = d
+			best_y = mid.y
+	return best_y
 
 
 func _make_shadow_material(c: ShadowCasterData) -> ShaderMaterial:
@@ -212,6 +266,7 @@ func _make_shadow_material(c: ShadowCasterData) -> ShaderMaterial:
 	)
 	m.set_shader_parameter("u_mist_y_fade", c.mist_fade_y)
 	m.set_shader_parameter("u_has_walk_spine", 1.0)
+	m.set_shader_parameter("u_is_pavilion_3x", 0.0)
 	m.set_shader_parameter("u_is_lantern_cast", 0.0)
 	m.set_shader_parameter("u_condensed_boost", 0.85)
 	m.set_shader_parameter("u_opacity_scale", 1.0)
@@ -272,9 +327,9 @@ func update_all_shadows(_delta: float = 0.016) -> void:
 				c._cache_valid = true
 			continue
 
-		var bend_eff := clampf(c.branch_bend_ratio, 0.0, 1.15)
-		if c.branch_bent and bend_eff < 0.05:
-			bend_eff = 1.0
+		var lever_eff := clampf(c.lever_depress_ratio, 0.0, 1.15)
+		if c.lever_depressed and lever_eff < 0.05:
+			lever_eff = 1.0
 
 		var rel_now := _is_dissolve_relevant_to_caster(c, dissolve_light_active, dissolve_light_pos, dissolve_light_radius)
 		var rel_prev := _is_dissolve_relevant_to_caster(c, c._cached_dissolve_on, c._cached_dissolve_pos, c._cached_dissolve_r)
@@ -292,7 +347,8 @@ func update_all_shadows(_delta: float = 0.016) -> void:
 			c._cache_valid
 			and c._cached_enabled == c.enabled
 			and absf(clamped_sun - c._cached_sun_deg) < 0.0005
-			and absf(bend_eff - c._cached_bend_ratio) < 0.0005
+			and absf(lever_eff - c._cached_lever_ratio) < 0.0005
+			and absf(c.beam_angle_deg - c._cached_beam_deg) < 0.0005
 			and dissolve_same
 		)
 		if same_state and c.mode == "cloud_wall_1_3":
@@ -314,7 +370,8 @@ func update_all_shadows(_delta: float = 0.016) -> void:
 		c._cache_valid = true
 		c._cached_enabled = c.enabled
 		c._cached_sun_deg = clamped_sun
-		c._cached_bend_ratio = bend_eff
+		c._cached_lever_ratio = lever_eff
+		c._cached_beam_deg = c.beam_angle_deg
 		c._cached_lantern_on = lantern_active_on_stand
 		c._cached_lantern_pos = lantern_stand_world_pos
 		c._cached_lantern_z = lantern_stand_depth_z
@@ -326,11 +383,11 @@ func update_all_shadows(_delta: float = 0.016) -> void:
 
 		match c.mode:
 			"parallel_bridge":
-				_update_parallel_pine_caster(c, cot_val)
-			"dual_pine_1_2":
-				_update_dual_pine_1_2_caster(c)
-			"shoal_soft_branch_1_2":
-				_update_shoal_soft_branch_caster(c)
+				_update_parallel_ruin_caster(c, cot_val)
+			"balance_beam_1_2":
+				_update_balance_beam_1_2_caster(c)
+			"shoal_stone_lever_1_2":
+				_update_shoal_stone_lever_caster(c)
 			"cloud_wall_1_3":
 				_update_cloud_wall_1_3_caster(c, cot_val)
 			"cavern_niche_1_3":
@@ -338,6 +395,7 @@ func update_all_shadows(_delta: float = 0.016) -> void:
 
 
 func _clear_caster_geometry(c: ShadowCasterData) -> void:
+	c.last_spine = PackedVector2Array()
 	if c.mesh_inst != null:
 		c.mesh_inst.mesh = null
 	if c.extra_mesh_inst != null:
@@ -348,9 +406,9 @@ func _clear_caster_geometry(c: ShadowCasterData) -> void:
 
 
 # ---------------------------------------------------------------------------
-# 1. Authentic Parallel Sunlight Pine Projection (Supports Optional Reverse-Sun Bridge for Hidden Seal #1!)
+# 1. Parallel Sunlight Stone-Ruin Projection + Real 2D Stone-Lintel Ray-Clipping (`1-1b`) + Reverse Bridge (`Seal #1`)
 # ---------------------------------------------------------------------------
-func _update_parallel_pine_caster(c: ShadowCasterData, cot_val: float) -> void:
+func _update_parallel_ruin_caster(c: ShadowCasterData, cot_val: float) -> void:
 	c.exempt_dissolve = false
 	_sync_caster_dissolve_uniforms(c)
 
@@ -358,9 +416,11 @@ func _update_parallel_pine_caster(c: ShadowCasterData, cot_val: float) -> void:
 	var signed_reach := raw_reach * c.facing_dir
 	var span_needed := absf(c.gap_end_x - c.origin.x)
 	c.is_reverse_bridged = false
+	c.last_unoccluded_reach = maxf(0.0, signed_reach)
+	c.last_clipped_reach = c.last_unoccluded_reach
+	c.last_occluded_by_lintel = false
 
 	if signed_reach <= 24.0:
-		# Check if this pine supports reverse-sun walkable long shadow (e.g. `1-1b` left pine stretching leftward at extreme right sun >= 152°!)
 		var rev_dir := -c.facing_dir
 		var rev_reach := raw_reach * rev_dir
 		if c.allow_reverse_bridge and rev_reach > 48.0:
@@ -371,6 +431,7 @@ func _update_parallel_pine_caster(c: ShadowCasterData, cot_val: float) -> void:
 			var rev_start_y := c.origin.y - 2.0
 			var rev_end_y := lerpf(rev_start_y, c.reverse_target_top_y - 2.0, rev_prog)
 			var rev_spine := _build_smooth_spine(Vector2(c.origin.x - rev_dir * 16.0, rev_start_y), Vector2(rev_tip_x, rev_end_y), 32, -3.5)
+			c.last_spine = rev_spine
 			c.is_bridged = false
 			c.last_tip_x = rev_tip_x
 			c.last_tip_y = rev_end_y
@@ -378,7 +439,7 @@ func _update_parallel_pine_caster(c: ShadowCasterData, cot_val: float) -> void:
 			var rev_conn := _apply_spine_collision(c, rev_spine, true)
 			c.is_reverse_bridged = (rev_reach >= rev_span - 12.0) and rev_conn
 			c.mat.set_shader_parameter("u_condensed_boost", 1.0 if c.is_reverse_bridged else 0.72)
-			c.mesh_inst.mesh = _build_projected_sprite_mesh(rev_spine, 110.0, 158.0, 0.17, 0.16, rev_dir < 0.0, false)
+			c.mesh_inst.mesh = _build_projected_sprite_mesh(rev_spine, 108.0, 152.0, 0.17, 0.16, rev_dir < 0.0, false)
 			return
 
 		var back_reach := clampf(raw_reach * 0.42, -145.0, 145.0)
@@ -386,17 +447,33 @@ func _update_parallel_pine_caster(c: ShadowCasterData, cot_val: float) -> void:
 			back_reach = -c.facing_dir * 38.0
 		var back_tip := Vector2(c.origin.x + back_reach, c.origin.y + 5.0)
 		var sp_back := _build_smooth_spine(c.origin, back_tip, 14, 0.0)
+		c.last_spine = sp_back
 		c.is_bridged = false
 		c.last_tip_x = back_tip.x
 		c.last_tip_y = back_tip.y
 		c.mat.set_shader_parameter("u_is_lantern_cast", 0.0)
 		c.mat.set_shader_parameter("u_condensed_boost", 0.56)
-		c.mesh_inst.mesh = _build_projected_sprite_mesh(sp_back, 96.0, 132.0, 0.17, 0.16, back_reach < 0.0, false)
+		c.mesh_inst.mesh = _build_projected_sprite_mesh(sp_back, 94.0, 128.0, 0.17, 0.16, back_reach < 0.0, false)
 		_apply_spine_collision(c, sp_back, false)
 		_check_newly_bridged(c)
 		return
 
-	var clamped_reach := minf(signed_reach, span_needed + 36.0)
+	# Authentic 2D Geometric Stone-Lintel Ray-Clipping (`门楣光线截断`):
+	# Evaluates the maximum shadow reach of rays passing cleanly UNDER both the supporting pier soffit `A`
+	# and the overhanging broken stone lintel tip `B`:
+	#   R_A(cot) = h_A * cot_dir - dx_sunward
+	#   R_B(cot) = h_B * cot_dir + |dx_chasmward|
+	var effective_reach := signed_reach
+	if c.occluder_enabled:
+		var cot_dir := absf(cot_val)
+		var reach_under_pier := maxf(36.0, c.occluder_pier_soffit.y * cot_dir - c.occluder_pier_soffit.x)
+		var reach_under_tip := maxf(36.0, c.occluder_cantilever_tip.y * cot_dir + absf(c.occluder_cantilever_tip.x))
+		var ray_clipped := minf(reach_under_pier, reach_under_tip)
+		c.last_clipped_reach = minf(signed_reach, ray_clipped)
+		c.last_occluded_by_lintel = (ray_clipped < signed_reach - 6.0)
+		effective_reach = c.last_clipped_reach
+
+	var clamped_reach := minf(effective_reach, span_needed + 36.0)
 	var tip_x := c.origin.x + c.facing_dir * clamped_reach
 	var bridge_prog := clampf(clamped_reach / maxf(1.0, span_needed), 0.0, 1.0)
 	var start_y := c.origin.y - 2.0
@@ -406,159 +483,175 @@ func _update_parallel_pine_caster(c: ShadowCasterData, cot_val: float) -> void:
 	c.last_tip_y = end_y
 
 	var root_pt := Vector2(c.origin.x - c.facing_dir * 16.0, start_y)
-	var arch_y := -3.5 if absf(c.target_top_y - c.origin.y) < 35.0 else -6.0
+	var arch_y := -3.0 if absf(c.target_top_y - c.origin.y) < 35.0 else -5.0
 	var spine := _build_smooth_spine(root_pt, Vector2(tip_x, end_y), 36, arch_y)
+	c.last_spine = spine
 
 	c.mat.set_shader_parameter("u_is_lantern_cast", 0.0)
 	var connected := _apply_spine_collision(c, spine, true)
-	c.is_bridged = (signed_reach >= span_needed - 8.0) and connected
+	c.is_bridged = (effective_reach >= span_needed - 8.0) and connected
 	c.mat.set_shader_parameter("u_condensed_boost", 1.0 if c.is_bridged else 0.72)
-	c.mesh_inst.mesh = _build_projected_sprite_mesh(spine, 114.0, 166.0, 0.17, 0.16, c.facing_dir < 0.0, false)
+	c.mesh_inst.mesh = _build_projected_sprite_mesh(spine, 110.0, 158.0, 0.17, 0.16, c.facing_dir < 0.0, false)
 	_check_newly_bridged(c)
 
 
 # ---------------------------------------------------------------------------
-# 2. `1-2b` High-Cliff Dual Slender Pines + Live Spirit-Bird Bending Branch Projection (`~18°` bend!)
+# 2. `1-2b` Dynamic Seesaw Balance-Beam Shadow Bridge (`+26°` Dead-End -> `-8°` Left Connect -> `+14.5°` Elevator Lift!)
 # ---------------------------------------------------------------------------
-func _update_dual_pine_1_2_caster(c: ShadowCasterData) -> void:
+func _update_balance_beam_1_2_caster(c: ShadowCasterData) -> void:
 	c.exempt_dissolve = false
 	_sync_caster_dissolve_uniforms(c)
+	c.is_elevated_bridged = false
 
-	var sun_on_correct_side := (sun_angle_deg < 86.0) if c.facing_dir > 0.0 else (sun_angle_deg > 94.0)
-	var bend_t := clampf(c.branch_bend_ratio, 0.0, 1.15)
-	if c.branch_bent and bend_t < 0.05:
-		bend_t = 1.0
-
-	if not sun_on_correct_side:
-		var away_dir := -c.facing_dir
-		var short_tip := Vector2(c.origin.x + away_dir * 128.0, c.origin.y + 4.0)
-		var sp_short := _build_smooth_spine(c.origin, short_tip, 12, 0.0)
+	# Requires right-sky sun (`sun_angle_deg >= 104°`) to cast the right archway's balance beam shadow leftward over the chasm
+	if sun_angle_deg < 104.0:
+		var short_tip := Vector2(Ch1LevelLayout.UPPER_ARCH_RIGHT_EDGE_X + 95.0, Ch1LevelLayout.UPPER_ARCH_RIGHT_Y + 4.0)
+		var sp_away := _build_smooth_spine(Vector2(Ch1LevelLayout.UPPER_ARCH_RIGHT_EDGE_X + 8.0, Ch1LevelLayout.UPPER_ARCH_RIGHT_Y), short_tip, 12, 0.0)
+		c.last_spine = sp_away
 		c.is_bridged = false
 		c.last_tip_x = short_tip.x
 		c.last_tip_y = short_tip.y
+		c.mat.set_shader_parameter("u_is_lantern_cast", 0.0)
 		c.mat.set_shader_parameter("u_condensed_boost", 0.56)
-		c.mesh_inst.mesh = _build_projected_sprite_mesh(sp_short, 106.0, 144.0, 0.17, 0.16, away_dir < 0.0, false)
-		if c.extra_mesh_inst != null:
-			c.extra_mesh_inst.mesh = null
-		_apply_spine_collision(c, sp_short, false)
+		c.mesh_inst.mesh = _build_projected_sprite_mesh(sp_away, 88.0, 116.0, 0.17, 0.16, false, true)
+		_apply_spine_collision(c, sp_away, false)
 		return
 
-	var elev_deg := sun_angle_deg if c.facing_dir > 0.0 else (180.0 - sun_angle_deg)
-	var sun_stretch := clampf((78.0 - elev_deg) / 44.0, 0.18, 1.0)
-	var span_needed := absf(c.gap_end_x - c.origin.x)
+	var sun_stretch := clampf((sun_angle_deg - 104.0) / 34.0, 0.24, 1.0)
+	var theta := c.beam_angle_deg
 
-	var max_reach := lerpf(maxf(250.0, span_needed - 108.0), span_needed + 34.0, clampf(bend_t, 0.0, 1.05))
-	var cur_reach := max_reach * sun_stretch
-	var root_x := c.origin.x - c.facing_dir * 16.0
-	var tip_x := c.origin.x + c.facing_dir * cur_reach
+	# When unloaded near `+26°` (`theta > 18.5°`), the upward-pointing beam casts its shadow high into the sky,
+	# leaving an unbridgeable horizontal & vertical chasm gap from Left Stone Archway `(5110, 392)`!
+	if theta > 18.5:
+		var sky_t := clampf((theta - 18.5) / 7.5, 0.0, 1.0)
+		var sky_right := Vector2(5836.0, lerpf(303.0, 294.0, sky_t))
+		var sky_left_full := Vector2(lerpf(5245.0, 5425.0, sky_t), lerpf(364.0, 188.0, sky_t))
+		var sky_left := sky_right.lerp(sky_left_full, sun_stretch)
+		var sp_sky := _build_smooth_spine(sky_left, sky_right, 28, -3.0)
+		c.last_spine = sp_sky
+		c.is_bridged = false
+		c.last_tip_x = sky_left.x
+		c.last_tip_y = sky_left.y
+		c.mat.set_shader_parameter("u_is_lantern_cast", 0.0)
+		c.mat.set_shader_parameter("u_condensed_boost", 0.66)
+		c.mesh_inst.mesh = _build_projected_sprite_mesh(sp_sky, 92.0, 122.0, 0.17, 0.16, true, true)
+		_apply_spine_collision(c, sp_sky, false)
+		return
 
-	var root_y := c.origin.y - 2.0
-	var tip_y := lerpf(root_y - 12.0 * (1.0 - clampf(bend_t, 0.0, 1.0)), c.target_top_y - 2.0, clampf(cur_reach / maxf(1.0, span_needed), 0.0, 1.0))
-	c.last_tip_x = tip_x
-	c.last_tip_y = tip_y
+	# Active seesaw range (`theta in [-8.0° .. +18.5°]`):
+	# - At `theta == -8.0°` (`u_lift == 0.0`): left tip connects flush to Left Archway `(5102, 391)`,
+	#   while right end sits at `(5836, 398)` — 94px BELOW Right High Archway `(5840, 304)` (impossible to jump!).
+	# - As `theta` recoils smoothly to `+14.5°` (`u_lift -> 1.0`): right end rises smoothly to `(5848, 303)`,
+	#   carrying the traveler standing on mid-bridge effortlessly onto Right High Archway `(5840, 304)`!
+	var u_lift := clampf(
+		(theta - Ch1LevelLayout.BEAM_ANGLE_BIRD_WEIGHTED_DEG)
+		/ maxf(1.0, Ch1LevelLayout.BEAM_ANGLE_ELEVATOR_LIFT_DEG - Ch1LevelLayout.BEAM_ANGLE_BIRD_WEIGHTED_DEG),
+		0.0,
+		1.08
+	)
+	var p_right := Vector2(5836.0, 398.0).lerp(Vector2(5848.0, 303.0), clampf(u_lift, 0.0, 1.0))
+	var p_left_goal := Vector2(5102.0, 391.0).lerp(Vector2(5236.0, 366.0), clampf(u_lift, 0.0, 1.0))
+	var p_left := p_right.lerp(p_left_goal, sun_stretch)
 
-	var col_spine := _build_smooth_spine(Vector2(root_x, root_y), Vector2(tip_x, tip_y), 32, -2.5)
-	var connected := _apply_spine_collision(c, col_spine, true)
-	c.is_bridged = (bend_t >= 0.80) and (cur_reach >= span_needed - 8.0) and connected
+	var spine := _build_smooth_spine(p_left, p_right, 38, -2.0)
+	c.last_spine = spine
+	c.last_tip_x = p_left.x
+	c.last_tip_y = p_left.y
+
+	var conn := _apply_spine_collision(c, spine, true)
+	var left_connected := (sun_stretch >= 0.88) and (u_lift <= 0.18) and (p_left.x <= Ch1LevelLayout.UPPER_ARCH_LEFT_EDGE_X + 4.0)
+	var right_elevated := (sun_stretch >= 0.88) and (u_lift >= 0.88) and (p_right.y <= Ch1LevelLayout.UPPER_ARCH_RIGHT_Y + 4.0)
+	c.is_bridged = left_connected and (not c.last_dissolved_by_light) and conn
+	c.is_elevated_bridged = right_elevated and (not c.last_dissolved_by_light)
 
 	c.mat.set_shader_parameter("u_is_lantern_cast", 0.0)
-	c.mat.set_shader_parameter("u_condensed_boost", 1.0 if c.is_bridged else 0.74)
-	c.extra_mat.set_shader_parameter("u_is_lantern_cast", 0.0)
-	c.extra_mat.set_shader_parameter("u_condensed_boost", 1.0 if c.is_bridged else 0.74)
-
-	var trunk_tip := Vector2(root_x, root_y).lerp(Vector2(tip_x, tip_y), 0.62)
-	var trunk_spine := _build_smooth_spine(Vector2(root_x, root_y), trunk_tip, 16, -2.5)
-	c.mesh_inst.mesh = _build_projected_sprite_mesh(trunk_spine, 114.0, 164.0, 0.17, 0.16, c.facing_dir < 0.0, false)
-
-	if c.extra_mesh_inst != null:
-		c.extra_mat.set_shader_parameter("u_soft_left_uv", 0.16)
-		var fork_pt := Vector2(root_x, root_y).lerp(Vector2(tip_x, tip_y), 0.16)
-		var branch_arch := -4.5 + clampf(bend_t, 0.0, 1.0) * 6.5
-		var branch_spine := _build_smooth_spine(fork_pt, Vector2(tip_x, tip_y), 20, branch_arch)
-		c.extra_mesh_inst.mesh = _build_projected_sprite_mesh(branch_spine, 88.0, 118.0, 0.17, 0.17, false, true)
-
+	c.mat.set_shader_parameter("u_condensed_boost", 1.0 if (left_connected or right_elevated or sun_stretch >= 0.88) else 0.74)
+	c.mesh_inst.mesh = _build_projected_sprite_mesh(spine, 98.0, 128.0, 0.17, 0.16, true, true)
 	_check_newly_bridged(c)
 
 
 # ---------------------------------------------------------------------------
-# 2B. `1-2a` Hidden Seal #2 Flexible Shoal Overhanging Branch (`c12_hidden_shoal_pine`)
-#     When Spirit Bird bends this overhanging soft branch & sun is low-right (`> 136°`), arches up toward `s12_hidden2_branch_ledge`!
+# 2B. `1-2a` Hidden Seal #2 Valley Stone Lever Arm (`shoal_stone_lever_1_2`)
 # ---------------------------------------------------------------------------
-func _update_shoal_soft_branch_caster(c: ShadowCasterData) -> void:
+func _update_shoal_stone_lever_caster(c: ShadowCasterData) -> void:
 	c.exempt_dissolve = false
 	_sync_caster_dissolve_uniforms(c)
 
-	var bend_t := clampf(c.branch_bend_ratio, 0.0, 1.15)
-	if c.branch_bent and bend_t < 0.05:
-		bend_t = 1.0
+	var dep_t := clampf(c.lever_depress_ratio, 0.0, 1.15)
+	if c.lever_depressed and dep_t < 0.05:
+		dep_t = 1.0
 	var sun_right := sun_angle_deg > 115.0
-	if not sun_right or bend_t < 0.45:
-		var short_tip := Vector2(c.origin.x - 86.0, c.origin.y + 2.0)
-		var sp_idle := _build_smooth_spine(c.origin, short_tip, 12, -2.0)
+	if not sun_right or dep_t < 0.45:
+		var short_tip := Vector2(c.origin.x - 68.0, c.origin.y + 2.0)
+		var sp_idle := _build_smooth_spine(c.origin, short_tip, 12, -1.5)
+		c.last_spine = sp_idle
 		c.is_bridged = false
-		c.mat.set_shader_parameter("u_condensed_boost", 0.62)
-		c.mesh_inst.mesh = _build_projected_sprite_mesh(sp_idle, 84.0, 112.0, 0.17, 0.16, true, false)
-		if c.extra_mesh_inst != null:
-			c.extra_mesh_inst.mesh = null
+		c.mat.set_shader_parameter("u_condensed_boost", 0.60)
+		c.mesh_inst.mesh = _build_projected_sprite_mesh(sp_idle, 76.0, 98.0, 0.17, 0.16, true, true)
 		_apply_spine_collision(c, sp_idle, false)
 		return
 
-	var stretch := clampf((sun_angle_deg - 115.0) / 38.0, 0.25, 1.0)
+	var stretch := clampf((sun_angle_deg - 115.0) / 36.0, 0.25, 1.0)
 	var span_needed := absf(c.gap_end_x - c.origin.x)
-	var cur_reach := (span_needed + 20.0) * stretch * clampf(bend_t, 0.0, 1.0)
+	var cur_reach := (span_needed + 20.0) * stretch * clampf(dep_t, 0.0, 1.0)
 	var tip_x := c.origin.x - cur_reach
 	var tip_y := lerpf(c.origin.y - 2.0, c.target_top_y - 2.0, clampf(cur_reach / maxf(1.0, span_needed), 0.0, 1.0))
-	var col_spine := _build_smooth_spine(Vector2(c.origin.x + 12.0, c.origin.y - 2.0), Vector2(tip_x, tip_y), 26, -8.0)
+	var col_spine := _build_smooth_spine(Vector2(c.origin.x + 12.0, c.origin.y - 2.0), Vector2(tip_x, tip_y), 26, -5.0)
+	c.last_spine = col_spine
 	var conn := _apply_spine_collision(c, col_spine, true)
-	c.is_bridged = (bend_t >= 0.78) and (stretch >= 0.72) and conn
+	c.is_bridged = (dep_t >= 0.78) and (stretch >= 0.72) and conn
 	c.mat.set_shader_parameter("u_condensed_boost", 1.0 if c.is_bridged else 0.72)
-	c.mesh_inst.mesh = _build_projected_sprite_mesh(col_spine, 92.0, 126.0, 0.17, 0.16, true, false)
-	if c.extra_mesh_inst != null:
-		c.extra_mat.set_shader_parameter("u_soft_left_uv", 0.16)
-		c.extra_mat.set_shader_parameter("u_condensed_boost", 1.0 if c.is_bridged else 0.72)
-		c.extra_mesh_inst.mesh = _build_projected_sprite_mesh(col_spine, 76.0, 98.0, 0.17, 0.17, false, true)
+	c.mesh_inst.mesh = _build_projected_sprite_mesh(col_spine, 84.0, 114.0, 0.17, 0.16, true, true)
 	_check_newly_bridged(c)
 
 
 # ---------------------------------------------------------------------------
-# 3. `1-3b` Natural Cloud-Gate Cavern Cliff + 3× Cinnabar Lantern Giant Complete Pine Projection (`exempt_dissolve = true`!)
+# 3. `1-3b` "Pavilion Shadow as Bridge": 3.0× Cinnabar Lantern Point-Light Magnification of Hexagonal Stone Pavilion!
 # ---------------------------------------------------------------------------
 func _update_cloud_wall_1_3_caster(c: ShadowCasterData, cot_val: float) -> void:
 	if not lantern_active_on_stand:
-		# PARALLEL SUNLIGHT MODE: horizontal pine shadow severs cleanly at the hollow cavern archway!
+		# PARALLEL SUNLIGHT MODE: horizontal stone pavilion shadow severs cleanly at the hollow Cloud-Gate cavern archway!
+		c.use_cloud_wall_mask = true
+		c.mat.set_shader_parameter("u_use_wall_mask", 1.0)
 		c.exempt_dissolve = false
 		_sync_caster_dissolve_uniforms(c)
+		if c.extra_mesh_inst != null:
+			c.extra_mesh_inst.mesh = null
 		c.last_magnification = 1.0
-		var reach := clampf(cot_val * 380.0, -110.0, 420.0)
+		var reach := clampf(cot_val * 380.0, -110.0, 430.0)
 		var tip_x := c.origin.x + maxf(58.0, reach)
-		var base_y := c.origin.y + 8.0
-		var spine := _build_smooth_spine(Vector2(c.origin.x - 10.0, base_y + 4.0), Vector2(tip_x, base_y - 6.0), 30, -6.0)
-
+		var base_y := c.origin.y + 42.0
+		var spine := _build_smooth_spine(Vector2(c.origin.x - 10.0, base_y + 4.0), Vector2(tip_x, base_y - 6.0), 30, -5.0)
+		c.last_spine = spine
 		c.last_tip_x = tip_x
 		c.last_tip_y = base_y
 		c.is_bridged = false
 
 		c.mat.set_shader_parameter("u_is_lantern_cast", 0.0)
 		c.mat.set_shader_parameter("u_condensed_boost", 0.84)
-		c.mesh_inst.mesh = _build_projected_sprite_mesh(spine, 126.0, 174.0, 0.18, 0.17, false, false)
+		c.mesh_inst.mesh = _build_projected_sprite_mesh(spine, 132.0, 182.0, 0.18, 0.17, false, false)
 		_apply_spine_collision(c, spine, true)
 		return
 
-	# POINT-LIGHT 3× CENTRAL PERSPECTIVE MODE (`exempt_dissolve = true`: self-shadow exemption!):
+	# POINT-LIGHT 3.0× CENTRAL PERSPECTIVE MODE (`exempt_dissolve = true`):
+	# Projects the entire hexagonal stone pavilion's sweeping double flying eaves & pyramidal lotus finial spire 3× across the
+	# Cloud-Gate Cavern arch onto the Cavern-Top Central Ridge while keeping the smooth walkable top collision spine 100% intact!
+	c.use_cloud_wall_mask = false
+	c.mat.set_shader_parameter("u_use_wall_mask", 0.0)
 	c.exempt_dissolve = true
 	_sync_caster_dissolve_uniforms(c)
 
 	var z_wall := 300.0
-	var z_tree := 100.0
+	var z_pavilion := 100.0
 	var z_light := clampf(lantern_stand_depth_z, -150.0, 8.0)
-	var mag := (z_wall - z_light) / maxf(25.0, z_tree - z_light)
+	var mag := (z_wall - z_light) / maxf(25.0, z_pavilion - z_light)
 	c.last_magnification = mag
 
 	var light_pos := lantern_stand_world_pos
-	var start_x := c.origin.x - 28.0
+	var start_x := c.origin.x - 18.0
 	var start_y := c.origin.y - 1.0
-	var full_proj_end_x := (c.gap_end_x + 12.0) if mag >= 2.65 else (light_pos.x + mag * ((c.origin.x + 80.0) - light_pos.x))
-	var arch_lift := clampf((mag - 1.45) * 2.4, 3.0, 5.0)
+	var full_proj_end_x := (c.gap_end_x + 12.0) if mag >= 2.65 else (light_pos.x + mag * ((c.origin.x + 48.0) - light_pos.x))
+	var arch_lift := clampf((mag - 1.45) * 3.8, 4.5, 8.0)
 
 	var full_spine := PackedVector2Array()
 	var steps := 32
@@ -567,15 +660,33 @@ func _update_cloud_wall_1_3_caster(c: ShadowCasterData, cot_val: float) -> void:
 		var fx := lerpf(start_x, full_proj_end_x, t)
 		var base_y := lerpf(start_y, c.target_top_y - 2.0, t)
 		var arch_off := sin(t * PI) * arch_lift
-		var fy := maxf(_wall_world_rect.position.y + 80.0, base_y - arch_off)
+		var fy := base_y - arch_off
 		full_spine.append(Vector2(fx, fy))
+	c.last_spine = full_spine
 
-	var giant_w_root := 148.0 * clampf(mag * 0.48, 1.0, 1.42)
-	var giant_w_crown := 162.0 * clampf(mag * 0.52, 1.05, 1.56)
-
+	# 1. Slender walkable ink-ridge bridge connecting the foreground pavilion cleanly onto the giant 3× flying eave crest
+	var bridge_w_root := 82.0 * clampf(mag * 0.36, 0.85, 1.16)
+	var bridge_w_tip := 102.0 * clampf(mag * 0.38, 0.90, 1.24)
 	c.mat.set_shader_parameter("u_is_lantern_cast", 1.0)
-	c.mat.set_shader_parameter("u_condensed_boost", 1.0)
-	c.mesh_inst.mesh = _build_projected_sprite_mesh(full_spine, giant_w_root, giant_w_crown, 0.17, 0.16, true, false, 0.58)
+	c.mat.set_shader_parameter("u_condensed_boost", 0.94)
+	c.mesh_inst.mesh = _build_projected_sprite_mesh(full_spine, bridge_w_root, bridge_w_tip, 0.17, 0.16, true, false, 0.72)
+
+	# 2. Unmistakable 3.0× Northern Song Double-Eave Hexagonal Pavilion & Pyramidal Finial Spire Ink-Wash Giant Silhouette (`重檐翘角飞檐与攒尖亭顶巨影`):
+	#    Left double upturned flying eaves sweep directly along `full_spine` (`9580, Y=416 -> 9704, Y=352`) under the traveler's boots,
+	#    while the pyramidal lotus finial spire crowns cleanly into Xuan sky at `(9742, 290)` east of the central pillar,
+	#    and right double upturned flying eaves drape onto the Cloud-Gate rock arch (`Y=384..434`), well below `c13b_right_span_pillar`'s dissolved gap!
+	if c.extra_mesh_inst != null and c.extra_mat != null:
+		var mag_scale := clampf(mag / 3.0, 0.54, 1.06)
+		var pav_center := c.origin.lerp(Vector2(9728.0, 452.0), mag_scale)
+		var pav_size := Vector2(342.0, 366.0) * mag_scale
+		c.extra_mat.set_shader_parameter("u_has_walk_spine", 0.0)
+		c.extra_mat.set_shader_parameter("u_is_pavilion_3x", 1.0)
+		c.extra_mat.set_shader_parameter("u_use_wall_mask", 0.0)
+		c.extra_mat.set_shader_parameter("u_is_lantern_cast", 1.0)
+		c.extra_mat.set_shader_parameter("u_condensed_boost", 1.0)
+		c.extra_mat.set_shader_parameter("u_opacity_scale", 1.0)
+		c.extra_mat.set_shader_parameter("u_mist_y_fade", Vector2(548.0, 642.0))
+		c.extra_mesh_inst.mesh = _build_rotated_quad_mesh(pav_center, pav_size, deg_to_rad(5.5))
 
 	var end_pt := full_spine[full_spine.size() - 1]
 	c.last_tip_x = end_pt.x
@@ -587,9 +698,7 @@ func _update_cloud_wall_1_3_caster(c: ShadowCasterData, cot_val: float) -> void:
 
 
 # ---------------------------------------------------------------------------
-# 3B. `1-3` Hidden Seal #3 Cavern-Mouth Dwarf Pine (`cavern_niche_1_3`)
-#     Freely placing the Cinnabar Lantern on the cavern-mouth ground (`X in [9440..9630], Y in [525..615]`)
-#     projects an upward-angled point-light pine shadow ramp (`exempt_dissolve = true`) right into the dark cavern niche!
+# 3B. `1-3` Hidden Seal #3 Cavern-Belly Short Ruined Stone Pillar (`cavern_niche_1_3`)
 # ---------------------------------------------------------------------------
 func _update_cavern_niche_1_3_caster(c: ShadowCasterData, cot_val: float) -> void:
 	var lit_by_ground_lantern := (
@@ -604,6 +713,7 @@ func _update_cavern_niche_1_3_caster(c: ShadowCasterData, cot_val: float) -> voi
 		var flat_reach := clampf(cot_val * 115.0, -75.0, 125.0)
 		var flat_tip := Vector2(c.origin.x + (flat_reach if absf(flat_reach) > 30.0 else 48.0), c.origin.y + 3.0)
 		var flat_sp := _build_smooth_spine(c.origin, flat_tip, 12, 0.0)
+		c.last_spine = flat_sp
 		c.is_bridged = false
 		c.mat.set_shader_parameter("u_is_lantern_cast", 0.0)
 		c.mat.set_shader_parameter("u_condensed_boost", 0.58)
@@ -619,6 +729,7 @@ func _update_cavern_niche_1_3_caster(c: ShadowCasterData, cot_val: float) -> voi
 		28,
 		-4.0
 	)
+	c.last_spine = spine
 	c.mat.set_shader_parameter("u_is_lantern_cast", 1.0)
 	c.mat.set_shader_parameter("u_condensed_boost", 1.0)
 	c.mesh_inst.mesh = _build_projected_sprite_mesh(spine, 118.0, 152.0, 0.17, 0.16, false, false, 0.72)
@@ -628,7 +739,7 @@ func _update_cavern_niche_1_3_caster(c: ShadowCasterData, cot_val: float) -> voi
 
 
 # ---------------------------------------------------------------------------
-# Subdivided Deformed Sprite Projection Mesh + `ARRAY_COLOR` Walk-Spine Metadata + 1:1 Mask & Dissolve Clipped Collision
+# Subdivided Deformed Ruin-Shadow Mesh + 1:1 Mask & Dissolve Clipped Collision
 # ---------------------------------------------------------------------------
 func _build_smooth_spine(p0: Vector2, p1: Vector2, steps: int, mid_arch_y: float) -> PackedVector2Array:
 	var pts := PackedVector2Array()
@@ -638,6 +749,38 @@ func _build_smooth_spine(p0: Vector2, p1: Vector2, steps: int, mid_arch_y: float
 		p.y += sin(t * PI) * mid_arch_y
 		pts.append(p)
 	return pts
+
+
+func _build_rotated_quad_mesh(center: Vector2, size_px: Vector2, rot_rad: float) -> ArrayMesh:
+	var hw := size_px.x * 0.5
+	var hh := size_px.y * 0.5
+	var ca := cos(rot_rad)
+	var sa := sin(rot_rad)
+	var ax := Vector2(ca, sa) * hw
+	var ay := Vector2(-sa, ca) * hh
+
+	var p_tl := center - ax - ay
+	var p_tr := center + ax - ay
+	var p_br := center + ax + ay
+	var p_bl := center - ax + ay
+
+	var verts := PackedVector2Array([p_tl, p_tr, p_br, p_tl, p_br, p_bl])
+	var uvs := PackedVector2Array([
+		Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0),
+		Vector2(0.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0),
+	])
+	var cols := PackedColorArray([
+		Color.WHITE, Color.WHITE, Color.WHITE,
+		Color.WHITE, Color.WHITE, Color.WHITE,
+	])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_COLOR] = cols
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 func _build_projected_sprite_mesh(
@@ -676,7 +819,7 @@ func _build_projected_sprite_mesh(
 			perp_down = -perp_down
 		var lat_dir := (perp_down * 0.40 + Vector2.DOWN * 0.60).normalized()
 
-		var span := lerpf(span_at_root, span_at_tip, smoothstep(0.0, 0.72, t))
+		var span := lerpf(span_at_root * 1.18, span_at_tip * 1.22, smoothstep(0.0, 0.72, t))
 		var u_walk := lerpf(u_walk_root, u_walk_tip, smoothstep(0.0, 0.50, t))
 
 		for j in range(nu + 1):

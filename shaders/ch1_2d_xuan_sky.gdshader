@@ -1,19 +1,20 @@
 shader_type canvas_item;
 
 // L0: Cold-Pressed Raw Xuan Paper (#F2EEE4) + Dual-Frequency Rotated Subtle Fiber Sheen
-// + Poetic Northern Song Warm-Gold Core & Soft Cinnabar/Amber Watercolor Halo Sun Disc
-// + Phase A GRIS Benchmark (`yinggu_1_4_cantagudu_concept` 1:1 alignment):
-//   Slender Pale-Gold Celestial Star-Arc (`纤细淡金星弧线`) + Connected Constellation Star-Nodes (`折线微亮淡金连星细线`)!
-//   (100% NaN-safe math: zero `atan(0,0)`, guarded `pow(max(..., 0.0001), exp)` & divisions, zero hard bullseye rings!)
+// + Refined Northern Song Warm-Gold Sun Disc with Delicate Xuan-Paper Capillary Edge Bleed (`细腻宣纸毛边晕染`)
+//   & Dual-Layer Soft Golden Watercolor Halos (`双层柔和金晕层次`)
+// + Slender Pale-Gold Celestial Star-Arc & Constellation Polyline (`100% NaN-safe`: zero `atan(0,0)`!)
+// + Early-Spring Shiqing/Celadon Sky Watercolor Breath (`u_spring_sky_bloom`)
 
 uniform sampler2D u_paper_tile : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 u_paper_top : source_color = vec4(0.958, 0.945, 0.912, 1.0);
 uniform vec4 u_paper_bot : source_color = vec4(0.942, 0.928, 0.892, 1.0);
 uniform vec2 u_sun_uv = vec2(0.32, 0.22);
-uniform float u_sun_radius = 0.039;
+uniform float u_sun_radius = 0.036;
 uniform float u_sun_pulse : hint_range(0.0, 1.0) = 0.0;
 uniform float u_star_arc_reveal : hint_range(0.0, 1.0) = 0.0;
 uniform float u_era_dusk_tint : hint_range(0.0, 1.0) = 0.0;
+uniform float u_spring_sky_bloom : hint_range(0.0, 1.0) = 0.0;
 uniform vec2 u_viewport_size = vec2(1280.0, 720.0);
 uniform vec2 u_cam_offset = vec2(0.0, 0.0);
 
@@ -53,7 +54,6 @@ float sq_s(float x) {
 	return x * x;
 }
 
-// NaN-safe distance in pixels from `p_px` to segment `(a_px, b_px)`
 float sd_seg_px(vec2 p_px, vec2 a_px, vec2 b_px) {
 	vec2 pa = p_px - a_px;
 	vec2 ba = b_px - a_px;
@@ -84,9 +84,11 @@ void fragment() {
 	vec3 col = mix(top_eff, bot_eff, clamp(UV.y * 0.86 + wash_n * 0.12, 0.0, 1.0));
 	col += tile_delta * 0.22;
 
-	// Whisper-light pale celadon-mist sky wash in upper-right/top (deepens gently into cool twilight celadon in 1-4 Dusk!)
-	float sky_celadon = smoothstep(0.52, 0.0, UV.y) * ((0.018 + 0.014 * wash_n) + u_era_dusk_tint * 0.045);
-	col = mix(col, mix(vec3(0.835, 0.862, 0.855), vec3(0.775, 0.832, 0.842), u_era_dusk_tint), sky_celadon);
+	// Whisper-light pale celadon-mist sky wash + Early-Spring Shiqing/Jade bloom breath!
+	float sky_celadon = smoothstep(0.62, 0.0, UV.y) * ((0.022 + 0.016 * wash_n) + u_era_dusk_tint * 0.045 + u_spring_sky_bloom * 0.095);
+	vec3 sky_wash_tint = mix(vec3(0.835, 0.865, 0.858), vec3(0.755, 0.858, 0.836), u_spring_sky_bloom * 0.82);
+	sky_wash_tint = mix(sky_wash_tint, vec3(0.775, 0.832, 0.842), u_era_dusk_tint * 0.65);
+	col = mix(col, sky_wash_tint, clamp(sky_celadon, 0.0, 0.22));
 
 	// Safe aspect-corrected radial vector (ZERO `atan(0,0)` NaN at sun center!)
 	vec2 aspect = vec2(vp.x / max(vp.y, 1.0), 1.0);
@@ -96,9 +98,7 @@ void fragment() {
 	float r_base = max(u_sun_radius, 0.005);
 
 	// -----------------------------------------------------------------------
-	// GRIS Benchmark (`yinggu_1_4_cantagudu_concept`):
-	// 1) Slender Pale-Gold Celestial Dome Arc (`u in [0.15, 0.85]`)
-	// 2) Delicate Zig-Zag Constellation Polyline & Luminous Pale-Gold Star Points (`连星折线与星点`)
+	// Slender Pale-Gold Celestial Dome Arc + Constellation Polyline & Star Points
 	// -----------------------------------------------------------------------
 	float dome_x = max(abs(UV.x - 0.5) * 2.0, 0.0001);
 	float arc_v = dome_arc_v(UV.x);
@@ -107,15 +107,14 @@ void fragment() {
 	float perp_px = abs(UV.y - arc_v) * vp.y / sqrt(1.0 + sq_s(slope_px));
 
 	float arc_span = smoothstep(0.11, 0.175, UV.x) * smoothstep(0.89, 0.815, UV.x);
-	float sun_clear = smoothstep(r_base * 0.85, r_base * 1.95, dist);
+	float sun_clear = smoothstep(r_base * 0.82, r_base * 1.85, dist);
 	float sun_prox_boost = exp(-sq_s((UV.x - u_sun_uv.x) / 0.22));
 
 	float dash_wave = sin(UV.x * 96.0 + sky_noise(vec2(UV.x * 16.0, 3.7)) * 2.4);
 	float broken_silk = 0.48 + 0.52 * smoothstep(-0.4, 0.5, dash_wave);
-	float arc_core = exp(-sq_s(perp_px / 0.95)) * broken_silk;
-	float arc_aura = exp(-sq_s(perp_px / 3.40)) * 0.28;
+	float arc_core = exp(-sq_s(perp_px / 0.92)) * broken_silk;
+	float arc_aura = exp(-sq_s(perp_px / 3.20)) * 0.26;
 
-	// 8 poetic constellation nodes arching and zig-zagging delicately across the celestial dome (benchmark 1:1!)
 	vec2 c_nodes[8] = vec2[8](
 		vec2(0.245, dome_arc_v(0.245) + 0.012),
 		vec2(0.355, dome_arc_v(0.355) - 0.016),
@@ -132,18 +131,17 @@ void fragment() {
 	if (UV.x > 0.20 && UV.x < 0.79 && UV.y > 0.04 && UV.y < 0.38) {
 		for (int i = 0; i < 7; i++) {
 			float seg_d = sd_seg_px(px_coord, c_nodes[i] * vp, c_nodes[i + 1] * vp);
-			constel_line = max(constel_line, exp(-sq_s(seg_d / 0.78)) * 0.74 + exp(-sq_s(seg_d / 2.4)) * 0.18);
+			constel_line = max(constel_line, exp(-sq_s(seg_d / 0.76)) * 0.74 + exp(-sq_s(seg_d / 2.3)) * 0.17);
 		}
 		for (int i = 0; i < 8; i++) {
 			vec2 dp = px_coord - c_nodes[i] * vp;
 			float sr = sqrt(max(dot(dp, dp), 0.0001));
 			float tw = 0.76 + 0.24 * sin(TIME * 1.65 + float(i) * 1.93);
-			constel_stars = max(constel_stars, (exp(-sq_s(sr / 2.15)) * 1.0 + exp(-sq_s(sr / 5.4)) * 0.34) * tw);
+			constel_stars = max(constel_stars, (exp(-sq_s(sr / 2.10)) * 1.0 + exp(-sq_s(sr / 5.2)) * 0.32) * tw);
 		}
 	}
 
 	float reveal_eff = clamp(max(u_star_arc_reveal, u_sun_pulse * 0.75), 0.0, 1.0);
-	// Whisper-delicate idle shimmer (0.24), glowing pale-gold & warm-ivory when dialing sun (0.82 -> 1.2s fade!)
 	float vis_gain = mix(0.24, 0.82, reveal_eff) * (0.78 + 0.22 * sun_prox_boost);
 	float geom_mask = (arc_core + arc_aura) * arc_span + constel_line * 0.88 + constel_stars * 1.05;
 	float total_arc_mask = clamp(geom_mask * sun_clear * vis_gain, 0.0, 0.90);
@@ -151,38 +149,53 @@ void fragment() {
 	col = mix(col, gold_line_col, total_arc_mask);
 
 	// -----------------------------------------------------------------------
-	// Poetic Northern Song Warm-Gold Core & Soft Amber/Cinnabar Watercolor Halo Sun Disc
+	// Refined Northern Song Warm-Gold Sun Disc (`宋画暖金日轮`):
+	// - Dual-Layer Translucent Golden Watercolor Halos (Outer Champagne-Silk + Inner Gamboge-Apricot)
+	// - Clear, Poetic Mineral-Gold Disc Silhouette with Delicate Xuan-Paper Capillary Deckle Edge (`宣纸毛边水彩积色`)
 	// -----------------------------------------------------------------------
-	float fbm_edge = sky_fbm(d_vec * 18.0 + vec2(TIME * 0.016, 0.0)) - 0.5;
-	float radial_fiber = sky_noise(dir_unit * 4.2 + vec2(2.7, 5.1)) - 0.5;
-	float bleed = fbm_edge * 0.0048 + radial_fiber * 0.0024 + paper_grain * 0.0020;
-	float r_eff = max(0.0001, dist + bleed);
+	float fbm_halo = sky_fbm(d_vec * 15.0 + vec2(TIME * 0.014, 0.0)) - 0.5;
+	float fbm_deckle = sky_fbm(d_vec * 54.0 + dir_unit * 3.8) - 0.5;
+	float radial_fiber = sky_noise(dir_unit * 9.5 + vec2(2.7, 5.1)) - 0.5;
 
-	float silk_amber_glow = exp(-pow(max(r_eff / max(r_base * 4.8, 0.0001), 0.0001), 1.26));
-	col = mix(col, vec3(0.968, 0.904, 0.775), silk_amber_glow * 0.36);
+	float r_halo = max(0.0001, dist + fbm_halo * 0.0036 + paper_grain * 0.0018);
 
-	float cinnabar_wash = exp(-pow(max(r_eff / max(r_base * 2.05, 0.0001), 0.0001), 1.62));
-	vec3 cinnabar_amber = mix(vec3(0.935, 0.655, 0.425), vec3(0.965, 0.765, 0.495), clamp(0.45 + fbm_edge * 1.1, 0.0, 1.0));
-	col = mix(col, cinnabar_amber, cinnabar_wash * (0.38 + paper_grain * 0.40));
+	// Halo Layer 1 (Outer ~4.6x champagne-silk atmospheric glow)
+	float outer_silk_halo = exp(-pow(max(r_halo / max(r_base * 4.6, 0.0001), 0.0001), 1.32));
+	col = mix(col, vec3(0.972, 0.916, 0.795), outer_silk_halo * 0.30);
 
-	float gold_body = exp(-pow(max(r_eff / max(r_base * 1.14, 0.0001), 0.0001), 1.95));
-	col = mix(col, vec3(0.988, 0.845, 0.525), gold_body * 0.78);
+	// Halo Layer 2 (Inner ~2.05x warm gamboge-amber watercolor wash + subtle outer watercolor ring sheen)
+	float inner_amber_halo = exp(-pow(max(r_halo / max(r_base * 1.98, 0.0001), 0.0001), 1.72));
+	float inner_halo_rim = exp(-sq_s((r_halo - r_base * 1.52) / max(r_base * 0.38, 0.001))) * 0.16;
+	vec3 gamboge_wash = mix(vec3(0.952, 0.735, 0.455), vec3(0.978, 0.825, 0.535), clamp(0.48 + fbm_halo * 1.1, 0.0, 1.0));
+	col = mix(col, gamboge_wash, clamp((inner_amber_halo * 0.34 + inner_halo_rim) * (1.0 + paper_grain * 0.8), 0.0, 0.46));
 
-	float bright_core = smoothstep(r_base * 0.98, r_base * 0.08, r_eff);
-	col = mix(col, vec3(0.999, 0.972, 0.835), bright_core * 0.95);
+	// Clear Song Sun Disc with Delicate Xuan-Paper Capillary Edge Bleed (`r_disc = r_base * 0.78`)
+	float r_disc = r_base * 0.78;
+	float deckle_bleed = fbm_deckle * 0.0019 + radial_fiber * 0.0013 + paper_grain * 0.0016;
+	float r_disc_eff = max(0.0001, dist + deckle_bleed);
+
+	float disc_mask = smoothstep(r_disc + 0.0030, r_disc - 0.0020, r_disc_eff);
+	// Subtle mineral-gold / pale-cinnabar watercolor pigment pooling (`水彩毛边积色`) right along the sun's fibrous rim
+	float pigment_rim = exp(-sq_s((r_disc_eff - r_disc + 0.0004) / 0.0023)) * (0.72 + 0.28 * (fbm_deckle + 0.5));
+	float inner_rad_t = clamp(r_disc_eff / max(r_disc, 0.0001), 0.0, 1.0);
+	vec3 disc_center_ivory = vec3(0.999, 0.980, 0.875) + tile_delta * 0.28;
+	vec3 disc_edge_gold = vec3(0.984, 0.838, 0.505) + tile_delta * 0.34;
+	vec3 disc_fill = mix(disc_center_ivory, disc_edge_gold, pow(max(inner_rad_t, 0.0001), 1.55));
+	col = mix(col, clamp(disc_fill, vec3(0.0), vec3(1.0)), disc_mask * 0.94);
+	col = mix(col, vec3(0.955, 0.728, 0.408), clamp(pigment_rim * 0.34, 0.0, 0.38));
 
 	if (u_sun_pulse > 0.001) {
 		for (int k = 0; k < 2; k++) {
 			float cyc = fract(TIME * 0.34 + float(k) * 0.5);
-			float rip_radius = r_base * (1.25 + cyc * 3.6);
-			float rip_band = exp(-sq_s((r_eff - rip_radius) / max(r_base * 0.36, 0.001)));
+			float rip_radius = r_base * (1.15 + cyc * 3.5);
+			float rip_band = exp(-sq_s((r_halo - rip_radius) / max(r_base * 0.32, 0.001)));
 			float rip_fade = sin(cyc * 3.14159265) * (1.0 - cyc * 0.55);
 			col = mix(col, vec3(0.968, 0.755, 0.445), rip_band * rip_fade * u_sun_pulse * 0.32);
 		}
 	}
 
 	float vig = smoothstep(0.40, 0.0, min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y) * 1.35));
-	col = mix(col, vec3(0.896, 0.874, 0.822), vig * 0.11);
+	col = mix(col, vec3(0.896, 0.874, 0.822), vig * 0.10);
 
 	COLOR = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
